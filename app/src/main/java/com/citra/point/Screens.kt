@@ -38,7 +38,7 @@ const val MAPS_URL = "geo:0,0?q=Citra+Productions"
 @Composable
 fun HomeScreen(vm: AppViewModel) {
     val ctx = LocalContext.current
-    val skeleton = vm.isLoading && vm.products.isEmpty()
+    val skeleton = vm.isLoading && vm.products.isEmpty() && !vm.isOffline
     Column(Modifier.fillMaxSize()) {
         LogoBar()
         Column(
@@ -53,8 +53,20 @@ fun HomeScreen(vm: AppViewModel) {
                         trackColor = MaterialTheme.colorScheme.outlineVariant)
                 }
             }
-            if (vm.isOffline && vm.products.isNotEmpty()) OfflineBanner { vm.load() }
-            if (!skeleton && vm.products.isEmpty()) {
+            if (vm.isOffline) {
+                // MODE OFFLINE: hanya produk favorit, tanpa kategori
+                OfflineBanner { vm.load() }
+                if (vm.products.isEmpty()) {
+                    EmptyState(
+                        Icons.Outlined.StarBorder, "Belum ada produk tersimpan",
+                        "Saat offline hanya produk favorit yang bisa dilihat. Sambungkan internet, lalu coba lagi.",
+                        "Coba lagi", { vm.load() }, Modifier.padding(top = 40.dp)
+                    )
+                } else {
+                    SectionTitle("Produk Favorite")
+                    ProductGrid(vm.products, vm.favorites, vm::toggleFav, gap = 8.dp) { ctx.openProduct(it.id) }
+                }
+            } else if (!skeleton && vm.products.isEmpty()) {
                 EmptyState(
                     Icons.Default.WifiOff, "Tidak dapat memuat data",
                     "Periksa koneksi internet kamu, lalu coba lagi.", "Coba lagi", { vm.load() },
@@ -114,7 +126,7 @@ fun SearchScreen(vm: AppViewModel, onOpenInput: () -> Unit) {
                 val barShape = RoundedCornerShape(12.dp)
                 Row(
                     Modifier.fillMaxWidth().height(48.dp).clip(barShape).border(1.dp, cs.outline, barShape)
-                        .clickable { onOpenInput() }.padding(horizontal = 12.dp),
+                        .clickable(enabled = !vm.isOffline) { onOpenInput() }.padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(Icons.Outlined.Search, null, Modifier.size(20.dp))
@@ -122,18 +134,20 @@ fun SearchScreen(vm: AppViewModel, onOpenInput: () -> Unit) {
                     Text(vm.query.ifBlank { "Cari produk atau kategori..." }, fontSize = 16.sp, lineHeight = 24.sp,
                         color = if (vm.query.isBlank()) cs.onSurfaceVariant else cs.onSurface)
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CitraChip("Semua", vm.chip == null) { vm.chip = null }
-                    vm.categories.forEach { c -> CitraChip(c.name, vm.chip == c.id) { vm.chip = c.id } }
+                if (!vm.isOffline) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CitraChip("Semua", vm.chip == null) { vm.chip = null }
+                        vm.categories.forEach { c -> CitraChip(c.name, vm.chip == c.id) { vm.chip = c.id } }
+                    }
                 }
             }
             when {
-                vm.isLoading && vm.products.isEmpty() -> SkeletonProducts()
-                vm.isOffline && vm.products.isEmpty() -> EmptyState(
+                vm.isOffline -> EmptyState(
                     Icons.Default.WifiOff, "Butuh koneksi untuk mencari",
                     "Periksa koneksi internet kamu, lalu coba lagi.", "Coba lagi", { vm.load() },
                     Modifier.padding(top = 150.dp)
                 )
+                vm.isLoading && vm.products.isEmpty() -> SkeletonProducts()
                 list.isEmpty() -> EmptyState(
                     Icons.Default.SearchOff, "Produk tidak ditemukan",
                     "Coba kata kunci lain atau ubah kategori.", "Reset filter",
@@ -206,6 +220,11 @@ fun CategoryScreen(initialId: String, vm: AppViewModel) {
                 SectionTitle("Kategori Produk")
                 CategoryGrid(vm.categories, id) { id = it }
                 ProductGrid(pageItems(list, page), vm.favorites, vm::toggleFav) { ctx.openProduct(it.id) }
+                if (list.isEmpty()) {
+                    Text(tr("Belum ada produk di kategori ini", "No products in this category yet"),
+                        fontSize = 14.sp, lineHeight = 20.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 24.dp))
+                }
                 if (list.isNotEmpty()) Pagination(page, pageCount(list.size)) { page = it }
                 Spacer(Modifier.height(8.dp))
             }
@@ -217,7 +236,7 @@ fun CategoryScreen(initialId: String, vm: AppViewModel) {
 @Composable
 fun ProductDetailScreen(id: String, vm: AppViewModel) {
     val ctx = LocalContext.current
-    val p = vm.products.firstOrNull { it.id == id }
+    val p = Catalog.products.firstOrNull { it.id == id }
     if (p == null) {
         Column(Modifier.fillMaxSize()) {
             LogoBar()

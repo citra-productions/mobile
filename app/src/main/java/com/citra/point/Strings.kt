@@ -72,12 +72,16 @@ val Translations: Map<String, String> = mapOf(
     "kategori:" to "category:",
     // Banner offline
     "Mode offline · Menampilkan data tersimpan" to "Offline mode · Showing saved data",
+    "Mode offline · Hanya produk favorit yang tersedia" to "Offline mode · Only favorite products available",
     "Belum dapat memuat pembaruan." to "Unable to load updates yet.",
     // Home
     "Memuat kategori dan produk..." to "Loading categories and products...",
     "Kategori Produk" to "Product Categories",
     "Produk Unggulan" to "Featured Products",
     "Lihat semua" to "See all",
+    "Belum ada produk tersimpan" to "No saved products yet",
+    "Saat offline hanya produk favorit yang bisa dilihat. Sambungkan internet, lalu coba lagi." to
+            "While offline, only favorite products can be viewed. Connect to the internet, then try again.",
     // Search
     "Cari produk atau kategori..." to "Search products or categories...",
     "Pencarian terakhir" to "Recent searches",

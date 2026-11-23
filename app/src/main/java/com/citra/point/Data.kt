@@ -23,6 +23,8 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.GET
 import retrofit2.http.Query
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 
 // ================================================================ Model untuk tampilan (dipakai semua layar)
 data class ProductCategory(val id: String, val name: String)          // id = slug dari API
@@ -128,6 +130,12 @@ class Prefs(private val ctx: Context) {
     }
 }
 
+fun isOnline(ctx: Context): Boolean {
+    val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+    return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+}
+
 // ================================================================ Data bersama semua Activity
 /** Katalog dari API. Disimpan di level aplikasi, jadi Activity baru langsung punya datanya (tanpa loading ulang). */
 object Catalog {
@@ -153,16 +161,19 @@ object Catalog {
     }
 
     /** Ambil data terbaru dari API. force = true dipakai tombol "Coba lagi". */
-    fun load(prefs: Prefs, force: Boolean = false) {
+    /** Ambil data terbaru dari API. force = true dipakai tombol "Coba lagi". */
+    fun load(prefs: Prefs, online: Boolean, force: Boolean = false) {
         if (isLoading || (fetched && !force)) return
-        isLoading = true; isOffline = false
+        if (!online) { isOffline = true; return }      // tidak ada internet: langsung mode offline
+        isLoading = true
         scope.launch {
             try {
                 val prods = fetchAllProducts()
                 val used = prods.map { it.categoryId }.toSet()
                 val cats = Api.service.categories().data.orEmpty()
                     .mapNotNull { d -> if (d.slug != null && d.title != null) ProductCategory(d.slug, d.title) else null }
-                    .filter { it.id in used }                       // sembunyikan kategori kosong (mis. "Tes")
+                    // tampilkan 5 kategori resmi (walau kosong, mis. Pin) + kategori lain yang ada produknya; "Tes" tetap tersembunyi
+                    .filter { it.id in categoryOrder || it.id in used }
                     .sortedBy { categoryOrder.indexOf(it.id).let { i -> if (i < 0) 99 else i } }
                 val faqList = try {
                     Api.service.faqs().data.orEmpty().mapNotNull { d ->
@@ -171,9 +182,10 @@ object Catalog {
                 } catch (_: Exception) { faqs }
                 categories = cats; products = prods; faqs = faqList
                 fetched = true
+                isOffline = false
                 prefs.saveCache(gson.toJson(cats), gson.toJson(prods), gson.toJson(faqList))
             } catch (e: Exception) {
-                isOffline = true                                     // gagal: tampilkan data tersimpan + banner offline
+                isOffline = true
             } finally {
                 isLoading = false
             }
@@ -224,7 +236,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val isLoading: Boolean get() = Catalog.isLoading
     val isOffline: Boolean get() = Catalog.isOffline
     val categories: List<ProductCategory> get() = Catalog.categories
-    val products: List<Product> get() = Catalog.products
+    // Saat offline, hanya produk favorit yang boleh tampil
+    val products: List<Product> get() =
+        if (Catalog.isOffline) Catalog.products.filter { it.id in UiPrefs.favorites } else Catalog.products
     val faqs: List<Faq> get() = Catalog.faqs
 
     val favorites: List<String> get() = UiPrefs.favorites
@@ -238,11 +252,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { prefs.dark.collect { UiPrefs.dark = it } }
         viewModelScope.launch { prefs.english.collect { UiPrefs.english = it } }
         viewModelScope.launch { prefs.history.collect { UiPrefs.history = it } }
-        Catalog.load(prefs)
+        Catalog.load(prefs, isOnline(app))
     }
 
     /** Dipanggil tombol "Coba lagi". */
-    fun load() { Catalog.load(prefs, force = true) }
+    fun load() { Catalog.load(prefs, isOnline(getApplication()), force = true) }
 
     fun toggleFav(id: String) { viewModelScope.launch { prefs.toggleFav(id) } }
     fun setDark(v: Boolean) { viewModelScope.launch { prefs.setDark(v) } }
