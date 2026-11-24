@@ -126,7 +126,7 @@ fun SearchScreen(vm: AppViewModel, onOpenInput: () -> Unit) {
                 val barShape = RoundedCornerShape(12.dp)
                 Row(
                     Modifier.fillMaxWidth().height(48.dp).clip(barShape).border(1.dp, cs.outline, barShape)
-                        .clickable(enabled = !vm.isOffline) { onOpenInput() }.padding(horizontal = 12.dp),
+                        .clickable { onOpenInput() }.padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(Icons.Outlined.Search, null, Modifier.size(20.dp))
