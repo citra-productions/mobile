@@ -18,10 +18,13 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import retrofit2.HttpException
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.Path
 import retrofit2.http.Query
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -34,7 +37,19 @@ data class Product(
     val id: String,               // slug dari API
     val categoryId: String, val categoryName: String,
     val name: String, val price: String, val packaging: String, val desc: String,
-    val photos: List<Photo>
+    val photos: List<Photo>, val isFeatured: Boolean = false
+)
+data class Portfolio(
+    val id: Int, val title: String, val year: Int, val month: Int,
+    val description: String, val isFeatured: Boolean, val photos: List<Photo>
+)
+data class Testimony(
+    val id: Int, val author: String, val context: String, val content: String,
+    val productName: String?, val upvoteCount: Int
+)
+data class SiteContents(
+    val about: String, val address: String, val hours: String,
+    val whatsapp: String, val instagram: String
 )
 
 // ================================================================ Akses data eksternal (REST API)
@@ -53,16 +68,55 @@ data class ProductDto(
     val slug: String? = null, val title: String? = null, val description: String? = null,
     @SerializedName("price_min") val priceMin: Long? = null,
     @SerializedName("price_max") val priceMax: Long? = null,
+    @SerializedName("is_featured") val isFeatured: Boolean? = null,
     val category: CategoryDto? = null,
     val packagings: List<PackagingDto>? = null,
     val photos: List<PhotoDto>? = null
 )
 data class FaqDto(val id: Int? = null, val question: String? = null, val answer: String? = null)
+data class PortfolioDto(
+    val id: Int? = null, val title: String? = null,
+    @SerializedName("event_year") val eventYear: Int? = null,
+    @SerializedName("event_month") val eventMonth: Int? = null,
+    val description: String? = null,
+    @SerializedName("is_featured") val isFeatured: Boolean? = null,
+    val photos: List<PhotoDto>? = null
+)
+data class ProductRefDto(val slug: String? = null, val title: String? = null)
+data class TestimonyDto(
+    val id: Int? = null,
+    @SerializedName("author_name") val authorName: String? = null,
+    @SerializedName("author_context") val authorContext: String? = null,
+    val content: String? = null,
+    val product: ProductRefDto? = null,
+    @SerializedName("upvote_count") val upvoteCount: Int? = null
+)
+data class SiteContentsDto(
+    val about: String? = null, val address: String? = null,
+    @SerializedName("operating_hours") val operatingHours: String? = null,
+    val whatsapp: String? = null, val instagram: String? = null
+)
+data class DataDto<T>(val data: T? = null)
+data class MessageDto(val message: String? = null)
+data class UpvoteDto(val upvoted: Boolean? = null, @SerializedName("upvote_count") val upvoteCount: Int? = null)
+data class TestimonyRequest(
+    @SerializedName("author_name") val authorName: String,
+    @SerializedName("author_context") val authorContext: String?,
+    val content: String,
+    @SerializedName("product_slug") val productSlug: String?
+)
+data class FaqRequest(val question: String)
 
 interface CitraApi {
     @GET("categories") suspend fun categories(): PageDto<CategoryDto>
     @GET("products") suspend fun products(@Query("page") page: Int, @Query("per_page") perPage: Int): PageDto<ProductDto>
     @GET("faqs") suspend fun faqs(): PageDto<FaqDto>
+    @GET("portfolios") suspend fun portfolios(@Query("per_page") perPage: Int = 50): PageDto<PortfolioDto>
+    @GET("testimonies") suspend fun testimonies(@Query("sort") sort: String = "newest", @Query("per_page") perPage: Int = 50): PageDto<TestimonyDto>
+    @GET("site-contents") suspend fun siteContents(): DataDto<SiteContentsDto>
+    @POST("testimonies") suspend fun submitTestimony(@Body body: TestimonyRequest): MessageDto
+    @POST("testimonies/{id}/upvotes") suspend fun upvote(@Path("id") id: Int): UpvoteDto
+    @POST("faqs") suspend fun submitFaq(@Body body: FaqRequest): MessageDto
 }
 
 object Api {
@@ -88,7 +142,26 @@ private fun ProductDto.toProduct() = Product(
     packaging = packagings.orEmpty().mapNotNull { it.title }.joinToString(", ").ifBlank { "-" },
     desc = description.orEmpty(),
     photos = photos.orEmpty().sortedBy { it.position ?: 0 }
+        .mapNotNull { p -> p.url?.let { Photo(it, p.altText.orEmpty()) } },
+    isFeatured = isFeatured == true
+)
+
+private fun PortfolioDto.toPortfolio() = Portfolio(
+    id = id ?: 0, title = title.orEmpty(), year = eventYear ?: 0, month = eventMonth ?: 1,
+    description = description.orEmpty(), isFeatured = isFeatured == true,
+    photos = photos.orEmpty().sortedBy { it.position ?: 0 }
         .mapNotNull { p -> p.url?.let { Photo(it, p.altText.orEmpty()) } }
+)
+
+private fun TestimonyDto.toTestimony() = Testimony(
+    id = id ?: 0, author = authorName.orEmpty(), context = authorContext.orEmpty(),
+    content = content.orEmpty(), productName = product?.title,
+    upvoteCount = upvoteCount ?: 0
+)
+
+private fun SiteContentsDto.toSiteContents() = SiteContents(
+    about = about.orEmpty(), address = address.orEmpty(), hours = operatingHours.orEmpty(),
+    whatsapp = whatsapp.orEmpty(), instagram = instagram.orEmpty()
 )
 
 // ================================================================ Penyimpanan internal (DataStore)
@@ -142,6 +215,9 @@ object Catalog {
     var categories by mutableStateOf<List<ProductCategory>>(emptyList())
     var products by mutableStateOf<List<Product>>(emptyList())
     var faqs by mutableStateOf<List<Faq>>(emptyList())
+    var portfolios by mutableStateOf<List<Portfolio>>(emptyList())
+    var testimonies by mutableStateOf<List<Testimony>>(emptyList())
+    var siteContents by mutableStateOf<SiteContents?>(null)
     var isLoading by mutableStateOf(false)
     var isOffline by mutableStateOf(false)
     private var fetched = false
@@ -180,7 +256,17 @@ object Catalog {
                         if (d.question != null && d.answer != null) Faq(d.question, d.answer) else null
                     }
                 } catch (_: Exception) { faqs }
+                val portfolioList = try {
+                    Api.service.portfolios().data.orEmpty().map { it.toPortfolio() }
+                } catch (_: Exception) { portfolios }
+                val testimonyList = try {
+                    Api.service.testimonies().data.orEmpty().map { it.toTestimony() }
+                } catch (_: Exception) { testimonies }
+                val contents = try {
+                    Api.service.siteContents().data?.toSiteContents() ?: siteContents
+                } catch (_: Exception) { siteContents }
                 categories = cats; products = prods; faqs = faqList
+                portfolios = portfolioList; testimonies = testimonyList; siteContents = contents
                 fetched = true
                 isOffline = false
                 prefs.saveCache(gson.toJson(cats), gson.toJson(prods), gson.toJson(faqList))
@@ -203,6 +289,14 @@ object Catalog {
         }
         return out
     }
+
+    fun updateUpvote(id: Int, count: Int) {
+        testimonies = testimonies.map { if (it.id == id) it.copy(upvoteCount = count) else it }
+    }
+
+    suspend fun reloadTestimonies() {
+        testimonies = Api.service.testimonies().data.orEmpty().map { it.toTestimony() }
+    }
 }
 
 /** Tema, bahasa, favorit, dan riwayat. Dibaca sekali di awal supaya perpindahan layar tidak berkedip. */
@@ -213,16 +307,14 @@ object UiPrefs {
     var history by mutableStateOf<List<String>>(emptyList())
     private var loaded = false
 
-    fun ensureLoaded(prefs: Prefs) {
+    suspend fun load(prefs: Prefs) {
         if (loaded) return
         loaded = true
-        runBlocking {
-            favorites = prefs.favorites.first()
-            dark = prefs.dark.first()
-            english = prefs.english.first()
-            history = prefs.history.first()
-            Catalog.restore(prefs)
-        }
+        favorites = prefs.favorites.first()
+        dark = prefs.dark.first()
+        english = prefs.english.first()
+        history = prefs.history.first()
+        Catalog.restore(prefs)
     }
 }
 
@@ -240,6 +332,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val products: List<Product> get() =
         if (Catalog.isOffline) Catalog.products.filter { it.id in UiPrefs.favorites } else Catalog.products
     val faqs: List<Faq> get() = Catalog.faqs
+    val portfolios: List<Portfolio> get() = Catalog.portfolios
+    val testimonies: List<Testimony> get() = Catalog.testimonies
+    val siteContents: SiteContents? get() = Catalog.siteContents
+    val featuredProducts: List<Product> get() = products.filter { it.isFeatured }.ifEmpty { products }.take(4)
 
     val favorites: List<String> get() = UiPrefs.favorites
     val darkTheme: Boolean get() = UiPrefs.dark
@@ -247,12 +343,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val history: List<String> get() = UiPrefs.history
 
     init {
-        UiPrefs.ensureLoaded(prefs)
+        viewModelScope.launch {
+            UiPrefs.load(prefs)
+            Catalog.load(prefs, isOnline(app))
+        }
         viewModelScope.launch { prefs.favorites.collect { UiPrefs.favorites = it } }
         viewModelScope.launch { prefs.dark.collect { UiPrefs.dark = it } }
         viewModelScope.launch { prefs.english.collect { UiPrefs.english = it } }
         viewModelScope.launch { prefs.history.collect { UiPrefs.history = it } }
-        Catalog.load(prefs, isOnline(app))
     }
 
     /** Dipanggil tombol "Coba lagi". */
@@ -271,5 +369,51 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun filtered() = products.filter { p ->
         (chip == null || p.categoryId == chip) &&
                 (query.isBlank() || p.name.contains(query, true) || p.categoryName.contains(query, true))
+    }
+
+    fun upvote(id: Int, onDone: (Boolean, String) -> Unit) {
+        viewModelScope.launch {
+            try {
+                val result = Api.service.upvote(id)
+                Catalog.updateUpvote(id, result.upvoteCount ?: 0)
+                onDone(true, if (result.upvoted == true) "Dukungan tercatat." else "Dukungan sudah tercatat.")
+            } catch (e: Exception) {
+                onDone(false, friendlyError(e))
+            }
+        }
+    }
+
+    fun submitTestimony(
+        name: String, context: String, content: String, productSlug: String?,
+        onDone: (Boolean, String) -> Unit
+    ) {
+        viewModelScope.launch {
+            try {
+                val response = Api.service.submitTestimony(
+                    TestimonyRequest(name.trim(), context.trim().ifBlank { null }, content.trim(), productSlug)
+                )
+                Catalog.reloadTestimonies()
+                onDone(true, response.message ?: "Testimoni terkirim dan menunggu moderasi.")
+            } catch (e: Exception) {
+                onDone(false, friendlyError(e))
+            }
+        }
+    }
+
+    fun submitFaq(question: String, onDone: (Boolean, String) -> Unit) {
+        viewModelScope.launch {
+            try {
+                val response = Api.service.submitFaq(FaqRequest(question.trim()))
+                onDone(true, response.message ?: "Pertanyaan terkirim dan menunggu moderasi.")
+            } catch (e: Exception) {
+                onDone(false, friendlyError(e))
+            }
+        }
+    }
+
+    private fun friendlyError(e: Exception): String = when {
+        e is HttpException && e.code() == 429 -> "Terlalu banyak permintaan. Coba lagi beberapa saat."
+        e is HttpException && e.code() == 422 -> "Periksa kembali isian Anda."
+        else -> "Tidak dapat mengirim data. Periksa koneksi lalu coba lagi."
     }
 }

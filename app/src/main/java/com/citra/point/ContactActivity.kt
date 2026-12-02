@@ -6,6 +6,6 @@ import androidx.activity.ComponentActivity
 class ContactActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setCitraContent("others") { ContactScreen() }
+        setCitraContent("others") { ContactScreen(it) }
     }
 }

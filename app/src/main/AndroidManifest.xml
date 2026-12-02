@@ -17,5 +17,7 @@
         <activity android:name=".OthersActivity" android:exported="false"/>
         <activity android:name=".ContactActivity" android:exported="false"/>
         <activity android:name=".FaqActivity" android:exported="false"/>
+        <activity android:name=".PortfolioActivity" android:exported="false"/>
+        <activity android:name=".TestimonyActivity" android:exported="false"/>
     </application>
 </manifest>

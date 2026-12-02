@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -70,9 +71,8 @@ fun CitraScaffold(selected: String, content: @Composable () -> Unit) {
     ) { pad -> Box(Modifier.fillMaxSize().padding(pad)) { content() } }
 }
 
-fun ComponentActivity.paintWindow() {
-    UiPrefs.ensureLoaded(Prefs(applicationContext))
-    window.setBackgroundDrawable(ColorDrawable(if (UiPrefs.dark) 0xFF0F1320.toInt() else 0xFFFFFFFF.toInt()))
+fun ComponentActivity.paintWindow(dark: Boolean = UiPrefs.dark) {
+    window.setBackgroundDrawable(ColorDrawable(if (dark) 0xFF0F1320.toInt() else 0xFFFFFFFF.toInt()))
 }
 
 /** Dipakai semua Activity: edge-to-edge, ViewModel, tema, dan navbar. */
@@ -81,6 +81,7 @@ fun ComponentActivity.setCitraContent(tab: String, content: @Composable (AppView
     paintWindow()
     setContent {
         val vm: AppViewModel = viewModel()
+        LaunchedEffect(vm.darkTheme) { paintWindow(vm.darkTheme) }
         CitraTheme(vm.darkTheme, vm.english) { CitraScaffold(tab) { content(vm) } }
     }
 }

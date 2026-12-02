@@ -1,6 +1,7 @@
 package com.citra.point
 
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
@@ -28,11 +29,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
-
-// GANTI dengan data asli
-const val WA_URL = "https://wa.me/6281234567890"
-const val IG_URL = "https://instagram.com/citraproductions"
-const val MAPS_URL = "geo:0,0?q=Citra+Productions"
 
 // ================================================================ HOME
 @Composable
@@ -84,7 +80,7 @@ fun HomeScreen(vm: AppViewModel) {
                             color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { ctx.openTab("search") })
                     }
                     if (skeleton) SkeletonProducts()
-                    else ProductGrid(vm.products.take(4), vm.favorites, vm::toggleFav, gap = 8.dp) {
+                    else ProductGrid(vm.featuredProducts, vm.favorites, vm::toggleFav, gap = 8.dp) {
                         ctx.openProduct(it.id)
                     }
                 }
@@ -412,6 +408,17 @@ fun OthersScreen(vm: AppViewModel) {
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SectionLabel("KONTEN")
+                SettingCard(Icons.Outlined.PhotoLibrary, "Portofolio",
+                    "Lihat hasil kerja untuk acara dan momen sebelumnya.",
+                    onClick = { ctx.startActivity(Intent(ctx, PortfolioActivity::class.java)) })
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SettingCard(Icons.Outlined.ThumbUp, "Testimoni",
+                    "Baca cerita pelanggan atau kirim testimoni Anda.",
+                    onClick = { ctx.startActivity(Intent(ctx, TestimonyActivity::class.java)) })
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SectionLabel("FAQ")
                 SettingCard(Icons.Outlined.Email, "Pertanyaan umum",
                     "Lihat jawaban cepat untuk pertanyaan yang sering ditanyakan.",
@@ -447,33 +454,49 @@ fun OthersScreen(vm: AppViewModel) {
 
 // ================================================================ KONTAK
 @Composable
-fun ContactScreen() {
+fun ContactScreen(vm: AppViewModel) {
     val ctx = LocalContext.current
     val cs = MaterialTheme.colorScheme
+    val info = vm.siteContents
+    val waUrl = info?.whatsapp?.takeIf { it.isNotBlank() }?.let { "https://wa.me/$it" }
+    val igUrl = info?.instagram?.takeIf { it.isNotBlank() }?.let { "https://instagram.com/$it" }
+    val mapUrl = info?.address?.takeIf { it.isNotBlank() }?.let { "geo:0,0?q=${Uri.encode(it)}" }
     Column(Modifier.fillMaxSize()) {
         LogoBar()
-        BackRow("Kembali ke Others Activity") { ctx.finishActivity() }
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedCard({ ctx.openUrl(MAPS_URL) }, Modifier.weight(1f), shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, cs.outlineVariant)) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Outlined.LocationOn, null, Modifier.size(24.dp))
-                        Text("Lokasi", fontSize = 16.sp, lineHeight = 24.sp)
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            BackRow("Kembali ke Others Activity") { ctx.finishActivity() }
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedCard({ mapUrl?.let(ctx::openUrl) }, Modifier.weight(1f), shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, cs.outlineVariant)) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Outlined.LocationOn, null, Modifier.size(24.dp))
+                            Text("Lokasi", fontSize = 16.sp, lineHeight = 24.sp)
+                        }
+                    }
+                    OutlinedCard({ igUrl?.let(ctx::openUrl) }, Modifier.weight(1f), shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, cs.outlineVariant)) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Outlined.CameraAlt, null, Modifier.size(24.dp))
+                            Text("Instagram", fontSize = 16.sp, lineHeight = 24.sp)
+                        }
                     }
                 }
-                OutlinedCard({ ctx.openUrl(IG_URL) }, Modifier.weight(1f), shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, cs.outlineVariant)) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        // Ganti dengan ikon Instagram (export SVG dari Figma -> vector drawable)
-                        Icon(Icons.Outlined.CameraAlt, null, Modifier.size(24.dp))
-                        Text("Instagram", fontSize = 16.sp, lineHeight = 24.sp)
-                    }
+                if (info == null) {
+                    Text("Info kontak belum dapat dimuat.", fontSize = 14.sp, color = cs.onSurfaceVariant)
+                } else {
+                    if (info.address.isNotBlank()) Text(info.address, fontSize = 14.sp, lineHeight = 21.sp)
+                    if (info.hours.isNotBlank()) Text(info.hours, fontSize = 14.sp, lineHeight = 21.sp, color = cs.onSurfaceVariant)
+                    if (info.about.isNotBlank()) Text(info.about, fontSize = 14.sp, lineHeight = 21.sp)
+                }
+                if (waUrl != null) {
+                    WhatsAppButton({ ctx.openUrl(waUrl) })
+                } else {
+                    Text("Nomor WhatsApp belum tersedia.", fontSize = 14.sp, color = cs.onSurfaceVariant)
                 }
             }
-            WhatsAppButton({ ctx.openUrl(WA_URL) })
         }
     }
 }
@@ -492,6 +515,10 @@ fun FaqScreen(vm: AppViewModel) {
     )
     // FAQ diambil dari API; kalau belum ada data (offline & belum pernah dimuat) pakai daftar bawaan
     val faqs = if (vm.faqs.isNotEmpty()) vm.faqs.map { it.question to it.answer } else defaultFaqs
+    var question by remember { mutableStateOf("") }
+    var faqSending by remember { mutableStateOf(false) }
+    var faqFeedback by remember { mutableStateOf<String?>(null) }
+    var faqFailed by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         LogoBar()
         Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -518,9 +545,32 @@ fun FaqScreen(vm: AppViewModel) {
                 OutlinedCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp), border = BorderStroke(1.dp, cs.outline)) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Belum menemukan jawaban?", fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
-                        Text("Sampaikan pertanyaan Anda langsung melalui WhatsApp.", fontSize = 16.sp, lineHeight = 24.sp,
-                            color = cs.onSurfaceVariant)
-                        WhatsAppButton({ ctx.openUrl(WA_URL) })
+                        Text("Kirim pertanyaan Anda. Admin akan menjawab dan menerbitkannya setelah diperiksa.",
+                            fontSize = 14.sp, lineHeight = 21.sp, color = cs.onSurfaceVariant)
+                        OutlinedTextField(
+                            value = question, onValueChange = { question = it },
+                            label = { Text("Pertanyaan") }, minLines = 2,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        if (faqFeedback != null) {
+                            Text(
+                                faqFeedback!!, fontSize = 13.sp,
+                                color = if (faqFailed) cs.error else cs.primary
+                            )
+                        }
+                        Button(
+                            onClick = {
+                                faqSending = true
+                                vm.submitFaq(question) { ok, message ->
+                                    faqSending = false
+                                    faqFailed = !ok
+                                    faqFeedback = message
+                                    if (ok) question = ""
+                                }
+                            },
+                            enabled = !faqSending && question.isNotBlank(),
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(if (faqSending) "Mengirim..." else "Kirim pertanyaan") }
                     }
                 }
                 Spacer(Modifier.height(16.dp))
