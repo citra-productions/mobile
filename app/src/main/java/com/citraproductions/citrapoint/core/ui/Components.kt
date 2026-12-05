@@ -1,5 +1,6 @@
 package com.citraproductions.citrapoint.core.ui
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -35,13 +36,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Chat
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.WifiOff
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.StarBorder
@@ -80,10 +78,13 @@ import com.citraproductions.citrapoint.R
 import com.citraproductions.citrapoint.core.model.Product
 import com.citraproductions.citrapoint.core.model.ProductCategory
 
-fun Context.openUrl(url: String) = startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-
-fun <T> pageItems(list: List<T>, page: Int, size: Int = 4) = list.drop((page - 1) * size).take(size)
-fun pageCount(n: Int, size: Int = 4) = maxOf(1, (n + size - 1) / size)
+fun Context.openUrl(url: String) {
+    try {
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    } catch (_: ActivityNotFoundException) {
+        // Perangkat tanpa aplikasi tujuan: biarkan layar tetap terbuka.
+    }
+}
 
 // ---------------------------------------------------------------- Logo
 /** Logo segitiga Citra (res/drawable/logo_citra.png). */
@@ -127,10 +128,10 @@ private data class NavItem(val route: String, val label: String, val icon: Image
 fun CitraNavBar(selected: String, onSelect: (String) -> Unit) {
     val cs = MaterialTheme.colorScheme
     val items = listOf(
-        NavItem("home", "Home", Icons.Outlined.Home),
-        NavItem("search", "Search", Icons.Outlined.Search),
-        NavItem("favorites", "Favorit", Icons.Outlined.FavoriteBorder),
-        NavItem("others", "Others", Icons.Filled.MoreHoriz)
+        NavItem("home", "Beranda", Icons.Outlined.Home),
+        NavItem("catalog", "Katalog", Icons.Outlined.Search),
+        NavItem("favorites", "Favorit", Icons.Outlined.StarBorder),
+        NavItem("more", "Lainnya", Icons.Filled.MoreHoriz)
     )
     Column(Modifier.background(cs.surface)) {
         HorizontalDivider(color = cs.navBorder)
@@ -174,8 +175,8 @@ fun BackRow(text: String, strong: Boolean = false, onBack: () -> Unit) {
 }
 
 @Composable
-fun SectionTitle(text: String) =
-    Text(text, fontSize = 21.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold)
+fun SectionTitle(text: String, modifier: Modifier = Modifier) =
+    Text(text, modifier = modifier, fontSize = 21.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold)
 
 /** Foto produk dari URL API (Coil). Kalau URL kosong, tampil placeholder abu-abu. */
 @Composable
@@ -219,9 +220,9 @@ fun ProductCard(p: Product, fav: Boolean, onFav: () -> Unit, onClick: () -> Unit
 @Composable
 fun ProductGrid(
     list: List<Product>, favorites: List<String>, onFav: (String) -> Unit,
-    gap: Dp = 12.dp, onOpen: (Product) -> Unit
+    gap: Dp = 12.dp, modifier: Modifier = Modifier, onOpen: (Product) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
         list.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                 pair.forEach { p ->
@@ -342,48 +343,41 @@ fun SkeletonProducts() {
 }
 
 // ---------------------------------------------------------------- Pagination
+/** Kontrol halaman. Tidak tampil saat daftar muat dalam satu halaman. */
 @Composable
-private fun PageBox(box: Dp, selected: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
-    val cs = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(8.dp)
-    Box(
-        Modifier.size(box).clip(shape)
-            .background(if (selected) cs.primary else Color.Transparent)
-            .then(if (selected) Modifier else Modifier.border(1.dp, cs.pageBorder, shape))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) { content() }
-}
-
-@Composable
-fun Pagination(page: Int, total: Int, onPage: (Int) -> Unit) {
+fun PaginationBar(page: Int, totalPages: Int, onPage: (Int) -> Unit, modifier: Modifier = Modifier) {
+    if (totalPages <= 1) return
     val cs = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().padding(top = 8.dp),
-        Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically
+        modifier.fillMaxWidth().padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        PageBox(28.dp, false, { if (page > 1) onPage(page - 1) }) {
-            Icon(Icons.Default.ChevronLeft, "Sebelumnya", Modifier.size(16.dp), tint = cs.onSurface)
-        }
-        (1..total).forEach { i ->
-            val sel = i == page
-            PageBox(28.dp, sel, { onPage(i) }) {
-                Text("$i", fontSize = 12.sp, lineHeight = 16.sp,
-                    fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal,
-                    color = if (sel) cs.onPrimary else cs.onSurface)
-            }
-        }
-        PageBox(28.dp, false, { if (page < total) onPage(page + 1) }) {
-            Icon(Icons.Default.ChevronRight, "Berikutnya", Modifier.size(16.dp), tint = cs.onSurface)
-        }
+        OutlinedButton(
+            onClick = { onPage(page - 1) }, enabled = page > 1,
+            shape = RoundedCornerShape(8.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp),
+            border = BorderStroke(1.dp, cs.outlineVariant)
+        ) { Text("Sebelumnya", fontSize = 12.sp, fontWeight = FontWeight.Medium) }
+        Text(
+            tr("Halaman $page dari $totalPages", "Page $page of $totalPages"),
+            fontSize = 12.sp, lineHeight = 16.sp, color = cs.onSurfaceVariant
+        )
+        OutlinedButton(
+            onClick = { onPage(page + 1) }, enabled = page < totalPages,
+            shape = RoundedCornerShape(8.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp),
+            border = BorderStroke(1.dp, cs.outlineVariant)
+        ) { Text("Berikutnya", fontSize = 12.sp, fontWeight = FontWeight.Medium) }
     }
 }
 
 // ---------------------------------------------------------------- Banner & empty state
 @Composable
-fun OfflineBanner(onRetry: () -> Unit) {
+fun OfflineBanner(onRetry: () -> Unit, modifier: Modifier = Modifier) {
     val cs = MaterialTheme.colorScheme
     Card(
+        modifier = modifier,
         shape = RoundedCornerShape(8.dp),
         colors = CardDefaults.cardColors(containerColor = cs.surfaceVariant),
         border = BorderStroke(1.dp, cs.outlineVariant)

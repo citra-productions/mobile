@@ -68,11 +68,11 @@ data class TestimonyRequest(
 data class FaqRequest(val question: String)
 
 interface CitraApi {
-    @GET("categories") suspend fun categories(): PageDto<CategoryDto>
+    @GET("categories") suspend fun categories(@Query("page") page: Int = 1, @Query("per_page") perPage: Int = 50): PageDto<CategoryDto>
     @GET("products") suspend fun products(@Query("page") page: Int, @Query("per_page") perPage: Int): PageDto<ProductDto>
-    @GET("faqs") suspend fun faqs(): PageDto<FaqDto>
-    @GET("portfolios") suspend fun portfolios(@Query("per_page") perPage: Int = 50): PageDto<PortfolioDto>
-    @GET("testimonies") suspend fun testimonies(@Query("sort") sort: String = "newest", @Query("per_page") perPage: Int = 50): PageDto<TestimonyDto>
+    @GET("faqs") suspend fun faqs(@Query("page") page: Int = 1, @Query("per_page") perPage: Int = 50): PageDto<FaqDto>
+    @GET("portfolios") suspend fun portfolios(@Query("page") page: Int = 1, @Query("per_page") perPage: Int = 50): PageDto<PortfolioDto>
+    @GET("testimonies") suspend fun testimonies(@Query("page") page: Int = 1, @Query("sort") sort: String = "newest", @Query("per_page") perPage: Int = 50): PageDto<TestimonyDto>
     @GET("site-contents") suspend fun siteContents(): DataDto<SiteContentsDto>
     @POST("testimonies") suspend fun submitTestimony(@Body body: TestimonyRequest): MessageDto
     @POST("testimonies/{id}/upvotes") suspend fun upvote(@Path("id") id: Int): UpvoteDto

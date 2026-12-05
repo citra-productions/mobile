@@ -9,6 +9,7 @@ import com.citraproductions.citrapoint.core.model.SiteContents
 import com.citraproductions.citrapoint.core.model.Testimony
 import com.citraproductions.citrapoint.core.network.CitraApi
 import com.citraproductions.citrapoint.core.network.FaqRequest
+import com.citraproductions.citrapoint.core.network.PageDto
 import com.citraproductions.citrapoint.core.network.TestimonyRequest
 import com.citraproductions.citrapoint.core.network.toCategory
 import com.citraproductions.citrapoint.core.network.toFaq
@@ -99,16 +100,16 @@ class CatalogRepository(
             }
             _state.update { it.copy(isLoading = true) }
             try {
-                val products = fetchAllProducts()
+                val products = fetchAll { api.products(it, PER_PAGE) }.map { it.toProduct() }
                 val used = products.map { it.categoryId }.toSet()
-                val categories = api.categories().data.orEmpty()
+                val categories = fetchAll { api.categories(it, PER_PAGE) }
                     .mapNotNull { it.toCategory() }
                     // lima kategori resmi tetap tampil walau kosong; kategori lain hanya bila punya produk
                     .filter { it.id in CategoryOrder || it.id in used }
                     .sortedBy { CategoryOrder.indexOf(it.id).let { i -> if (i < 0) 99 else i } }
-                val faqs = bestEffort({ api.faqs().data.orEmpty().mapNotNull { d -> d.toFaq() } }, _state.value.faqs)
-                val portfolios = bestEffort({ api.portfolios().data.orEmpty().map { it.toPortfolio() } }, _state.value.portfolios)
-                val testimonies = bestEffort({ api.testimonies().data.orEmpty().map { it.toTestimony() } }, _state.value.testimonies)
+                val faqs = bestEffort({ fetchAll { api.faqs(it, PER_PAGE) }.mapNotNull { d -> d.toFaq() } }, _state.value.faqs)
+                val portfolios = bestEffort({ fetchAll { api.portfolios(it, PER_PAGE) }.map { it.toPortfolio() } }, _state.value.portfolios)
+                val testimonies = bestEffort({ fetchAll { page -> api.testimonies(page = page, perPage = PER_PAGE) }.map { it.toTestimony() } }, _state.value.testimonies)
                 val contents = bestEffort({ api.siteContents().data?.toSiteContents() }, _state.value.siteContents)
 
                 _state.update {
@@ -163,7 +164,7 @@ class CatalogRepository(
     }
 
     private suspend fun reloadTestimonies() {
-        val list = api.testimonies().data.orEmpty().map { it.toTestimony() }
+        val list = fetchAll { page -> api.testimonies(page = page, perPage = PER_PAGE) }.map { it.toTestimony() }
         _state.update { it.copy(testimonies = list) }
     }
 
@@ -177,12 +178,13 @@ class CatalogRepository(
     private suspend fun <T> bestEffort(fetch: suspend () -> T, fallback: T): T =
         try { fetch() } catch (_: Exception) { fallback }
 
-    private suspend fun fetchAllProducts(): List<Product> {
-        val out = mutableListOf<Product>()
+    /** Ambil semua halaman supaya katalog, pencarian, dan daftar lain tidak terpotong. */
+    private suspend fun <T> fetchAll(fetch: suspend (Int) -> PageDto<T>): List<T> {
+        val out = mutableListOf<T>()
         var page = 1
-        while (true) {
-            val res = api.products(page, PER_PAGE)
-            out += res.data.orEmpty().map { it.toProduct() }
+        while (page <= MAX_PAGES) {
+            val res = fetch(page)
+            out += res.data.orEmpty()
             if (page >= (res.meta?.lastPage ?: 1)) break
             page++
         }
@@ -197,5 +199,6 @@ class CatalogRepository(
 
     companion object {
         const val PER_PAGE = 50
+        private const val MAX_PAGES = 40
     }
 }

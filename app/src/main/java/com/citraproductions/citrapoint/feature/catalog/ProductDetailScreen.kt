@@ -37,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
@@ -52,29 +51,26 @@ import com.citraproductions.citrapoint.core.ui.LogoBar
 import com.citraproductions.citrapoint.core.ui.NavyDeep
 import com.citraproductions.citrapoint.core.ui.ProductImage
 import com.citraproductions.citrapoint.core.ui.Text
-import com.citraproductions.citrapoint.navigation.finishActivity
 import kotlinx.coroutines.launch
 
 @Composable
-fun ProductDetailScreen(id: String, vm: AppViewModel) {
-    val ctx = LocalContext.current
+fun ProductDetailScreen(id: String, vm: AppViewModel, onBack: () -> Unit) {
     val state by vm.ui.collectAsStateWithLifecycle()
     val p = state.products.firstOrNull { it.id == id }
     if (p == null) {
         Column(Modifier.fillMaxSize()) {
             LogoBar()
-            BackRow("Kembali", strong = true) { ctx.finishActivity() }
+            BackRow("Kembali", strong = true) { onBack() }
             if (state.isLoading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(20.dp))
             else Text("Produk tidak ditemukan", Modifier.padding(20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     } else {
-        ProductDetailContent(p, vm, favourite = p.id in state.favorites)
+        ProductDetailContent(p, vm, favourite = p.id in state.favorites, onBack = onBack)
     }
 }
 
 @Composable
-private fun ProductDetailContent(p: Product, vm: AppViewModel, favourite: Boolean) {
-    val ctx = LocalContext.current
+private fun ProductDetailContent(p: Product, vm: AppViewModel, favourite: Boolean, onBack: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val n = maxOf(1, p.photos.size)
     val pager = rememberPagerState(pageCount = { n })
@@ -83,7 +79,7 @@ private fun ProductDetailContent(p: Product, vm: AppViewModel, favourite: Boolea
         Column(Modifier.fillMaxSize()) {
             LogoBar()
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                BackRow("Kembali", strong = true) { ctx.finishActivity() }
+                BackRow("Kembali", strong = true) { onBack() }
                 Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         // Pager mengukur halaman tanpa batas lebar, jadi ukuran halaman

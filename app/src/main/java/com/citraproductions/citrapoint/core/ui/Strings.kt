@@ -60,7 +60,14 @@ fun Text(
 /** Kamus Indonesia -> English. Tambah baris baru di sini kalau ada teks baru. */
 val Translations: Map<String, String> = mapOf(
     // Navbar & umum
+    "Beranda" to "Home",
+    "Katalog" to "Catalog",
+    "Lainnya" to "More",
     "Favorit" to "Favorites",
+    "Sebelumnya" to "Previous",
+    "Berikutnya" to "Next",
+    "Hapus filter" to "Clear filters",
+    "Hapus kata kunci" to "Clear search",
     "Kembali" to "Back",
     "Hubungi kami" to "Contact us",
     "Tidak dapat memuat data" to "Unable to load data",
@@ -94,6 +101,7 @@ val Translations: Map<String, String> = mapOf(
     "Deskripsi" to "Description",
     // Favorit
     "Produk Favorite" to "Favorite Products",
+    "Produk Favorit" to "Favorite Products",
     "Belum ada produk yang difavoritkan" to "No favorite products yet",
     "Belum ada Favorit" to "No Favorites Yet",
     "Ketuk ikon bintang pada produk untuk menyimpannya di sini." to "Tap the star icon on a product to save it here.",

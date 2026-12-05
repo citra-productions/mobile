@@ -24,12 +24,15 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text as MaterialText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,9 +43,12 @@ import com.citraproductions.citrapoint.core.model.Photo
 import com.citraproductions.citrapoint.core.ui.BackRow
 import com.citraproductions.citrapoint.core.ui.EmptyState
 import com.citraproductions.citrapoint.core.ui.LogoBar
+import com.citraproductions.citrapoint.core.ui.PaginationBar
 import com.citraproductions.citrapoint.core.ui.Text
+import com.citraproductions.citrapoint.core.ui.clampPage
+import com.citraproductions.citrapoint.core.ui.pageCount
+import com.citraproductions.citrapoint.core.ui.pageItems
 import com.citraproductions.citrapoint.core.ui.tr
-import com.citraproductions.citrapoint.navigation.finishActivity
 
 private fun monthName(month: Int): String = listOf(
     "Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -81,14 +87,17 @@ private fun PhotoPager(photos: List<Photo>) {
 }
 
 @Composable
-fun PortfolioScreen(vm: AppViewModel) {
-    val ctx = LocalContext.current
+fun PortfolioScreen(vm: AppViewModel, onBack: () -> Unit) {
     val state by vm.ui.collectAsStateWithLifecycle()
     val items = state.portfolios
+    var page by rememberSaveable { mutableIntStateOf(1) }
+    val totalPages = pageCount(items.size)
+    val currentPage = clampPage(page, items.size)
+    LaunchedEffect(items.size) { if (page > totalPages) page = totalPages }
     Column(Modifier.fillMaxSize()) {
         LogoBar()
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            BackRow(tr("Kembali ke Others Activity", "Back to Others")) { ctx.finishActivity() }
+            BackRow(tr("Kembali", "Back")) { onBack() }
             Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(tr("Portofolio", "Portfolio"), fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
                 Text(
@@ -102,7 +111,7 @@ fun PortfolioScreen(vm: AppViewModel) {
                         tr("Coba lagi", "Try again"), { vm.load() }
                     )
                 } else {
-                    items.forEach { item ->
+                    pageItems(items, currentPage).forEach { item ->
                         Card(
                             shape = RoundedCornerShape(8.dp),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
@@ -132,6 +141,7 @@ fun PortfolioScreen(vm: AppViewModel) {
                         }
                     }
                 }
+                PaginationBar(currentPage, totalPages, onPage = { page = it })
                 Spacer(Modifier.height(16.dp))
             }
         }

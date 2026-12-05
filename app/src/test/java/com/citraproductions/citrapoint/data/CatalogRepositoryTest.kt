@@ -54,23 +54,34 @@ class CatalogRepositoryTest {
         var testimonyList: List<TestimonyDto> = listOf(
             TestimonyDto(id = 1, authorName = "Rina", content = "Rapi", upvoteCount = 2)
         )
+        var categoryPage2: List<CategoryDto>? = null
+        var faqPage2: List<FaqDto>? = null
+        var portfolioPage2: List<PortfolioDto>? = null
+        var testimonyPage2: List<TestimonyDto>? = null
 
-        override suspend fun categories(): PageDto<CategoryDto> = PageDto(data = categoryList)
+        private fun <T> paged(page: Int, first: List<T>, second: List<T>?): PageDto<T> {
+            val last = if (second == null) 1 else 2
+            return if (page == 1) PageDto(data = first, meta = MetaDto(lastPage = last))
+            else PageDto(data = second.orEmpty(), meta = MetaDto(lastPage = last))
+        }
+
+        override suspend fun categories(page: Int, perPage: Int): PageDto<CategoryDto> =
+            paged(page, categoryList, categoryPage2)
 
         override suspend fun products(page: Int, perPage: Int): PageDto<ProductDto> {
             if (failProducts) throw IOException("offline")
             return productPages.getOrElse(page - 1) { PageDto(meta = MetaDto(lastPage = page)) }
         }
 
-        override suspend fun faqs(): PageDto<FaqDto> =
-            PageDto(data = listOf(FaqDto(question = "Bisa desain sendiri?", answer = "Bisa.")))
+        override suspend fun faqs(page: Int, perPage: Int): PageDto<FaqDto> =
+            paged(page, listOf(FaqDto(question = "Bisa desain sendiri?", answer = "Bisa.")), faqPage2)
 
-        override suspend fun portfolios(perPage: Int): PageDto<PortfolioDto> =
-            PageDto(data = listOf(PortfolioDto(id = 1, title = "Wisuda", eventYear = 2025, eventMonth = 6)))
+        override suspend fun portfolios(page: Int, perPage: Int): PageDto<PortfolioDto> =
+            paged(page, listOf(PortfolioDto(id = 1, title = "Wisuda", eventYear = 2025, eventMonth = 6)), portfolioPage2)
 
-        override suspend fun testimonies(sort: String, perPage: Int): PageDto<TestimonyDto> {
+        override suspend fun testimonies(page: Int, sort: String, perPage: Int): PageDto<TestimonyDto> {
             if (failTestimonyReload) throw IOException("reload failed")
-            return PageDto(data = testimonyList)
+            return paged(page, testimonyList, testimonyPage2)
         }
 
         override suspend fun siteContents(): DataDto<SiteContentsDto> =
@@ -259,6 +270,24 @@ class CatalogRepositoryTest {
         online.load()
 
         assertFalse(online.state.value.isOffline)
+    }
+
+    @Test
+    fun `all list endpoints combine pages`() = runTest {
+        val api = FakeApi().apply {
+            categoryPage2 = listOf(CategoryDto(slug = "souvenir", title = "Souvenir"))
+            faqPage2 = listOf(FaqDto(question = "Kedua", answer = "Jawab"))
+            portfolioPage2 = listOf(PortfolioDto(id = 2, title = "Wisuda 2", eventYear = 2026, eventMonth = 1))
+            testimonyPage2 = listOf(TestimonyDto(id = 2, authorName = "Budi", content = "Oke", upvoteCount = 0))
+        }
+        val repo = repository(api, scope = this)
+
+        repo.load()
+
+        assertEquals(listOf("selempang", "souvenir", "pin"), repo.state.value.categories.map { it.id })
+        assertEquals(2, repo.state.value.faqs.size)
+        assertEquals(2, repo.state.value.portfolios.size)
+        assertEquals(2, repo.state.value.testimonies.size)
     }
 
     @Test

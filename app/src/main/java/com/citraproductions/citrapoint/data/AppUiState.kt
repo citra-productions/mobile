@@ -30,8 +30,9 @@ data class AppUiState(
     val favoriteProducts: List<Product>
         get() = visibleProducts.filter { it.id in favorites }
 
+    /** Semua produk unggulan, tanpa pengganti bila kosong. */
     val featuredProducts: List<Product>
-        get() = visibleProducts.filter { it.isFeatured }.ifEmpty { visibleProducts }.take(4)
+        get() = products.filter { it.isFeatured }
 
     fun filtered(query: String, chip: String?): List<Product> = visibleProducts.filter { p ->
         (chip == null || p.categoryId == chip) &&

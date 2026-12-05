@@ -32,10 +32,9 @@ import com.citraproductions.citrapoint.core.ui.LogoBar
 import com.citraproductions.citrapoint.core.ui.Text
 import com.citraproductions.citrapoint.core.ui.WhatsAppButton
 import com.citraproductions.citrapoint.core.ui.openUrl
-import com.citraproductions.citrapoint.navigation.finishActivity
 
 @Composable
-fun ContactScreen(vm: AppViewModel) {
+fun ContactScreen(vm: AppViewModel, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val cs = MaterialTheme.colorScheme
     val state by vm.ui.collectAsStateWithLifecycle()
@@ -46,10 +45,10 @@ fun ContactScreen(vm: AppViewModel) {
     Column(Modifier.fillMaxSize()) {
         LogoBar()
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            BackRow("Kembali ke Others Activity") { ctx.finishActivity() }
+            BackRow("Kembali") { onBack() }
             Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedCard({ mapUrl?.let(ctx::openUrl) }, Modifier.weight(1f), shape = RoundedCornerShape(8.dp),
+                    OutlinedCard({ mapUrl?.let(ctx::openUrl) }, Modifier.weight(1f), enabled = mapUrl != null, shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(1.dp, cs.outlineVariant)) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -57,7 +56,7 @@ fun ContactScreen(vm: AppViewModel) {
                             Text("Lokasi", fontSize = 16.sp, lineHeight = 24.sp)
                         }
                     }
-                    OutlinedCard({ igUrl?.let(ctx::openUrl) }, Modifier.weight(1f), shape = RoundedCornerShape(8.dp),
+                    OutlinedCard({ igUrl?.let(ctx::openUrl) }, Modifier.weight(1f), enabled = igUrl != null, shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(1.dp, cs.outlineVariant)) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp)) {

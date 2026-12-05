@@ -55,11 +55,21 @@ Paket aplikasi `com.citraproductions.citrapoint`, dipisah per tanggung jawab:
 - `data`: `CatalogRepository`, satu sumber state katalog untuk semua layar.
 - `feature`: layar per fitur (home, search, catalog, favorites, others, contact,
   faq, portfolio, testimony, splash).
-- `navigation`: Activity dan perpindahan antar-layar.
+- `navigation`: satu Activity dengan Navigation Compose, route bertipe jelas,
+  dan state per tab yang disimpan saat berpindah tab.
 
-`CitraApp` membuat satu `AppContainer` berisi repository dan preferensi. Setiap
-Activity memakai `AppViewModel` yang membaca `StateFlow<AppUiState>` dari
-container tersebut, jadi data tidak dimuat ulang saat berpindah layar.
+`CitraApp` membuat satu `AppContainer` berisi repository dan preferensi.
+`AppViewModel` membaca `StateFlow<AppUiState>` dari container tersebut, jadi
+data tidak dimuat ulang saat berpindah layar.
+
+Daftar produk, FAQ, portofolio, dan testimoni memakai 12 item per halaman.
+Kontrol halaman hanya muncul bila isinya lebih dari satu halaman. Repository
+mengambil semua halaman API (mengikuti `meta.last_page`) agar pencarian dan
+carousel tidak terpotong pada halaman pertama.
+
+Beranda memakai tiga deret horizontal: kategori (semua), produk unggulan
+(`is_featured`), dan produk favorit (maksimal enam, dengan tautan ke tab
+Favorit).
 
 ## Mengarahkan API ke server lokal
 
