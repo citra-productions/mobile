@@ -1,0 +1,139 @@
+package com.citraproductions.citrapoint.feature.portfolio
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ThumbUp
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text as MaterialText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
+import com.citraproductions.citrapoint.AppViewModel
+import com.citraproductions.citrapoint.core.model.Photo
+import com.citraproductions.citrapoint.core.ui.BackRow
+import com.citraproductions.citrapoint.core.ui.EmptyState
+import com.citraproductions.citrapoint.core.ui.LogoBar
+import com.citraproductions.citrapoint.core.ui.Text
+import com.citraproductions.citrapoint.core.ui.tr
+import com.citraproductions.citrapoint.navigation.finishActivity
+
+private fun monthName(month: Int): String = listOf(
+    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+).getOrElse(month - 1) { "-" }
+
+@Composable
+private fun PhotoPager(photos: List<Photo>) {
+    if (photos.isEmpty()) {
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(RoundedCornerShape(8.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) { Text(tr("Belum ada foto", "No photos yet"), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        return
+    }
+    val pager = rememberPagerState(pageCount = { photos.size })
+    Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(RoundedCornerShape(8.dp))) {
+        HorizontalPager(state = pager) { page ->
+            val photo = photos[page]
+            AsyncImage(
+                model = photo.url, contentDescription = photo.alt,
+                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop
+            )
+        }
+        if (photos.size > 1) {
+            MaterialText(
+                "${pager.currentPage + 1}/${photos.size}",
+                Modifier.align(Alignment.BottomStart).padding(8.dp)
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), RoundedCornerShape(4.dp))
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                fontSize = 12.sp
+            )
+        }
+    }
+}
+
+@Composable
+fun PortfolioScreen(vm: AppViewModel) {
+    val ctx = LocalContext.current
+    val state by vm.ui.collectAsStateWithLifecycle()
+    val items = state.portfolios
+    Column(Modifier.fillMaxSize()) {
+        LogoBar()
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            BackRow(tr("Kembali ke Others Activity", "Back to Others")) { ctx.finishActivity() }
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text(tr("Portofolio", "Portfolio"), fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    tr("Hasil kerja untuk acara dan momen yang pernah dikerjakan.", "Work from events and moments we have handled."),
+                    fontSize = 16.sp, lineHeight = 24.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (items.isEmpty()) {
+                    EmptyState(
+                        Icons.Outlined.ThumbUp, tr("Belum ada portofolio", "No portfolio yet"),
+                        tr("Portofolio akan tampil di sini setelah admin menambahkannya.", "Portfolio will appear here after an admin adds it."),
+                        tr("Coba lagi", "Try again"), { vm.load() }
+                    )
+                } else {
+                    items.forEach { item ->
+                        Card(
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        ) {
+                            Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                PhotoPager(item.photos)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(item.title, Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                                    if (item.isFeatured) {
+                                        Text(
+                                            tr("Pilihan", "Featured"), fontSize = 11.sp,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.background(
+                                                MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(4.dp)
+                                            ).padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                }
+                                Text(
+                                    "${monthName(item.month)} ${item.year}",
+                                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                if (item.description.isNotBlank()) {
+                                    Text(item.description, fontSize = 14.sp, lineHeight = 21.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+        }
+    }
+}

@@ -1,23 +1,23 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <application android:allowBackup="true" android:dataExtractionRules="@xml/data_extraction_rules" android:fullBackupContent="@xml/backup_rules" android:icon="@mipmap/ic_launcher" android:label="@string/app_name" android:roundIcon="@mipmap/ic_launcher_round" android:supportsRtl="true" android:theme="@style/Theme.CitraPoint">
-        <activity android:name=".SplashActivity" android:exported="true" android:label="@string/app_name" android:theme="@style/Theme.CitraPoint">
+    <application android:name=".CitraApp" android:allowBackup="true" android:dataExtractionRules="@xml/data_extraction_rules" android:fullBackupContent="@xml/backup_rules" android:icon="@mipmap/ic_launcher" android:label="@string/app_name" android:networkSecurityConfig="@xml/network_security_config" android:roundIcon="@mipmap/ic_launcher_round" android:supportsRtl="true" android:theme="@style/Theme.CitraPoint">
+        <activity android:name=".navigation.SplashActivity" android:exported="true" android:label="@string/app_name" android:theme="@style/Theme.CitraPoint">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <activity android:name=".MainActivity" android:exported="false"/>
-        <activity android:name=".SearchActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
-        <activity android:name=".SearchInputActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
-        <activity android:name=".CategoryListActivity" android:exported="false"/>
-        <activity android:name=".ProductDetailActivity" android:exported="false"/>
-        <activity android:name=".FavoriteActivity" android:exported="false"/>
-        <activity android:name=".OthersActivity" android:exported="false"/>
-        <activity android:name=".ContactActivity" android:exported="false"/>
-        <activity android:name=".FaqActivity" android:exported="false"/>
-        <activity android:name=".PortfolioActivity" android:exported="false"/>
-        <activity android:name=".TestimonyActivity" android:exported="false"/>
+        <activity android:name=".navigation.MainActivity" android:exported="false"/>
+        <activity android:name=".navigation.SearchActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name=".navigation.SearchInputActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name=".navigation.CategoryListActivity" android:exported="false"/>
+        <activity android:name=".navigation.ProductDetailActivity" android:exported="false"/>
+        <activity android:name=".navigation.FavoriteActivity" android:exported="false"/>
+        <activity android:name=".navigation.OthersActivity" android:exported="false"/>
+        <activity android:name=".navigation.ContactActivity" android:exported="false"/>
+        <activity android:name=".navigation.FaqActivity" android:exported="false"/>
+        <activity android:name=".navigation.PortfolioActivity" android:exported="false"/>
+        <activity android:name=".navigation.TestimonyActivity" android:exported="false"/>
     </application>
 </manifest>

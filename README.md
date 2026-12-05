@@ -46,10 +46,31 @@ Hasil ada di `app/build/outputs/apk/release/app-release.apk`.
 
 ## Arsitektur
 
-Kode masih berada di satu paket `com.citra.point` dengan pemisahan bertahap:
-model dan DTO di `Data.kt`, layar Compose di `Screens.kt` dan
-`ContentScreens.kt`, komponen bersama di `Components.kt`, serta navigasi
-Activity di `Nav.kt`. Refactor paket penuh dilacak di issue #6.
+Paket aplikasi `com.citraproductions.citrapoint`, dipisah per tanggung jawab:
+
+- `core/model`: model tampilan.
+- `core/network`: DTO, Retrofit, pemetaan DTO ke model, dan cek koneksi.
+- `core/storage`: preferensi DataStore dan cache katalog.
+- `core/ui`: tema, komponen bersama, dan kamus bahasa.
+- `data`: `CatalogRepository`, satu sumber state katalog untuk semua layar.
+- `feature`: layar per fitur (home, search, catalog, favorites, others, contact,
+  faq, portfolio, testimony, splash).
+- `navigation`: Activity dan perpindahan antar-layar.
+
+`CitraApp` membuat satu `AppContainer` berisi repository dan preferensi. Setiap
+Activity memakai `AppViewModel` yang membaca `StateFlow<AppUiState>` dari
+container tersebut, jadi data tidak dimuat ulang saat berpindah layar.
+
+## Mengarahkan API ke server lokal
+
+Build debug bisa diarahkan ke API lokal tanpa mengubah kode:
+
+```bash
+bash ./gradlew :app:assembleDebug -Pcitra.apiBaseUrl=http://10.0.2.2:8000/api/v1/
+```
+
+`10.0.2.2` adalah alamat host dari emulator Android. Build tanpa properti itu
+memakai API produksi.
 
 ## API
 

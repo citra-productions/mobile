@@ -4,17 +4,23 @@ plugins {
 }
 
 android {
-    namespace = "com.citra.point"
+    namespace = "com.citraproductions.citrapoint"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.citra.point"
+        applicationId = "com.citraproductions.citrapoint"
         minSdk = 24
         targetSdk = 37
         versionCode = 1
         versionName = "1.0.0"
+
+        // Alamat API produksi. Untuk pengujian lokal:
+        // ./gradlew -Pcitra.apiBaseUrl=http://10.0.2.2:8000/api/v1/ ...
+        val apiBaseUrl = (project.findProperty("citra.apiBaseUrl") as String?)
+            ?: "https://cp-api.atalariq.dev/api/v1/"
+        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -44,6 +50,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -57,6 +64,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation("androidx.navigation:navigation-compose:2.8.4")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.compose.material:material-icons-extended")
@@ -64,6 +72,7 @@ dependencies {
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
     testImplementation(libs.junit)
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
