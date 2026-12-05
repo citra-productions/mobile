@@ -4,11 +4,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -21,11 +24,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -34,8 +38,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.citraproductions.citrapoint.AppViewModel
+import com.citraproductions.citrapoint.core.storage.ThemeMode
 import com.citraproductions.citrapoint.core.ui.CitraNavBar
 import com.citraproductions.citrapoint.core.ui.CitraTheme
+import com.citraproductions.citrapoint.feature.about.AboutScreen
 import com.citraproductions.citrapoint.feature.catalog.CategoryScreen
 import com.citraproductions.citrapoint.feature.catalog.ProductDetailScreen
 import com.citraproductions.citrapoint.feature.contact.ContactScreen
@@ -48,7 +54,6 @@ import com.citraproductions.citrapoint.feature.search.CatalogRoute
 import com.citraproductions.citrapoint.feature.search.SearchInputScreen
 import com.citraproductions.citrapoint.feature.splash.SplashScreen
 import com.citraproductions.citrapoint.feature.testimony.TestimonyScreen
-import androidx.navigation.NavGraph.Companion.findStartDestination
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -64,22 +69,40 @@ fun CitraRoot() {
     val activity = remember(context) { context.findActivity() }
     val vm: AppViewModel = viewModel()
     val state by vm.ui.collectAsStateWithLifecycle()
-    LaunchedEffect(state.dark) { activity?.paintWindow(state.dark) }
-    CitraTheme(state.dark, state.english) { AppNavigation(vm) }
+    val systemDark = isSystemInDarkTheme()
+    val dark = when (state.themeMode) {
+        ThemeMode.SYSTEM -> systemDark
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+    LaunchedEffect(dark) { activity?.paintWindow(dark) }
+    CitraTheme(dark, state.english) { AppNavigation(vm) }
 }
 
 @Composable
 private fun AppNavigation(vm: AppViewModel) {
     var showSplash by rememberSaveable { mutableStateOf(true) }
-    if (showSplash) {
-        SplashScreen { showSplash = false }
-        return
+    Crossfade(
+        targetState = showSplash,
+        animationSpec = tween(CitraMotion.SplashMs),
+        label = "splash"
+    ) { splash ->
+        if (splash) {
+            SplashScreen { showSplash = false }
+        } else {
+            CitraNavHost(vm)
+        }
     }
+}
 
+@Composable
+private fun CitraNavHost(vm: AppViewModel) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
     var selectedTab by rememberSaveable { mutableStateOf(Routes.Home) }
+    val showBar = route == null || route in Routes.Tabs
+
     LaunchedEffect(route) {
         if (route != null && route in Routes.Tabs) selectedTab = route
     }
@@ -88,8 +111,11 @@ private fun AppNavigation(vm: AppViewModel) {
         modifier = Modifier.semantics { testTagsAsResourceId = true },
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
-            // Layar input pencarian memakai seluruh layar tanpa navbar.
-            if (route != Routes.SearchInput) {
+            AnimatedVisibility(
+                visible = showBar,
+                enter = fadeIn(tween(200)) + expandVertically(tween(200)),
+                exit = fadeOut(tween(160)) + shrinkVertically(tween(160))
+            ) {
                 CitraNavBar(selectedTab) { tab ->
                     selectedTab = tab
                     nav.navigateToTab(tab)
@@ -102,14 +128,16 @@ private fun AppNavigation(vm: AppViewModel) {
             startDestination = Routes.Home,
             modifier = Modifier.fillMaxSize().padding(pad),
             enterTransition = {
-                slideInHorizontally(animationSpec = tween(240), initialOffsetX = { it / 10 }) +
-                    fadeIn(animationSpec = tween(240))
+                CitraMotion.enterFor(initialState.destination.route, targetState.destination.route)
             },
-            exitTransition = { fadeOut(animationSpec = tween(120)) },
-            popEnterTransition = { fadeIn(animationSpec = tween(200)) },
+            exitTransition = {
+                CitraMotion.exitFor(initialState.destination.route, targetState.destination.route)
+            },
+            popEnterTransition = {
+                CitraMotion.popEnterFor(initialState.destination.route, targetState.destination.route)
+            },
             popExitTransition = {
-                slideOutHorizontally(animationSpec = tween(200), targetOffsetX = { it / 10 }) +
-                    fadeOut(animationSpec = tween(200))
+                CitraMotion.popExitFor(initialState.destination.route, targetState.destination.route)
             }
         ) {
             composable(Routes.Home) {
@@ -117,7 +145,12 @@ private fun AppNavigation(vm: AppViewModel) {
                     vm,
                     onOpenProduct = { nav.navigate(Routes.product(it)) },
                     onOpenCategory = { nav.navigate(Routes.category(it)) },
-                    onOpenFavorites = { nav.navigateToTab(Routes.Favorites) }
+                    onOpenFavorites = { nav.navigateToTab(Routes.Favorites) },
+                    onOpenCatalog = {
+                        vm.query = ""
+                        vm.chip = null
+                        nav.navigateToTab(Routes.Catalog)
+                    }
                 )
             }
             composable(Routes.Catalog) {
@@ -152,7 +185,8 @@ private fun AppNavigation(vm: AppViewModel) {
                     onOpenPortfolio = { nav.navigate(Routes.Portfolio) },
                     onOpenTestimony = { nav.navigate(Routes.Testimony) },
                     onOpenFaq = { nav.navigate(Routes.Faq) },
-                    onOpenContact = { nav.navigate(Routes.Contact) }
+                    onOpenContact = { nav.navigate(Routes.Contact) },
+                    onOpenAbout = { nav.navigate(Routes.About) }
                 )
             }
             composable(
@@ -180,6 +214,7 @@ private fun AppNavigation(vm: AppViewModel) {
             composable(Routes.Faq) { FaqScreen(vm) { nav.popBackStack() } }
             composable(Routes.Testimony) { TestimonyScreen(vm) { nav.popBackStack() } }
             composable(Routes.Contact) { ContactScreen(vm) { nav.popBackStack() } }
+            composable(Routes.About) { AboutScreen { nav.popBackStack() } }
         }
     }
 }

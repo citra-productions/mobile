@@ -12,8 +12,11 @@ Kotlin dan Jetpack Compose, memakai REST API `https://cp-api.atalariq.dev/api/v1
 - Testimoni tayang, dukungan, dan form kirim testimoni.
 - FAQ dari API dan form kirim pertanyaan.
 - Kontak dari `/site-contents`: WhatsApp, Instagram, alamat, dan jam operasional.
-- Mode terang dan gelap, bahasa Indonesia dan Inggris, serta cache katalog untuk
-  mode offline.
+- Beranda dengan carousel kategori, produk unggulan (tombol See All ke Katalog),
+  dan produk favorit yang tetap tampil walau masih kosong.
+- Halaman About App berisi versi dan informasi aplikasi.
+- Mode terang, gelap, atau mengikuti sistem; bahasa Indonesia dan Inggris; serta
+  cache katalog untuk mode offline.
 
 ## Menjalankan
 
@@ -89,9 +92,10 @@ Alur end-to-end memakai Maestro dengan selector dari `testTag`:
 nix run nixpkgs#maestro -- test .maestro
 ```
 
-Alur yang tersedia: `home.yaml`, `catalog.yaml` (pagination dan kembali dari
-detail), dan `settings.yaml` (bahasa dan tema). Panduan kerja agent untuk
-perubahan berikutnya ada di `AGENTS.md`.
+Alur yang tersedia: `home.yaml` (favorit kosong dan detail), `catalog.yaml`
+(pagination dan kembali dari detail), `settings.yaml` (bahasa dan tema), dan
+`navigation.yaml` (See All, state per tab, About, dan tombol kembali). Panduan
+kerja agent untuk perubahan berikutnya ada di `AGENTS.md`.
 
 ## Mengarahkan API ke server lokal
 

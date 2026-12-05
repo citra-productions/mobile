@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
@@ -33,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -94,7 +96,7 @@ fun PortfolioScreen(vm: AppViewModel, onBack: () -> Unit) {
     val totalPages = pageCount(items.size)
     val currentPage = clampPage(page, items.size)
     LaunchedEffect(items.size) { if (page > totalPages) page = totalPages }
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().navigationBarsPadding().testTag("portfolio_screen")) {
         LogoBar()
         Column(Modifier.verticalScroll(rememberScrollState())) {
             BackRow(tr("Kembali", "Back")) { onBack() }

@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -139,7 +140,14 @@ fun CitraNavBar(selected: String, onSelect: (String) -> Unit) {
         Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(top = 8.dp, bottom = 12.dp)) {
             items.forEach { item ->
                 val active = item.route == selected
-                val tint = if (active) cs.onPrimaryContainer else cs.navInactive
+                val background by animateColorAsState(
+                    if (active) cs.primaryContainer else Color.Transparent,
+                    animationSpec = tween(200), label = "nav_bg_${item.route}"
+                )
+                val tint by animateColorAsState(
+                    if (active) cs.onPrimaryContainer else cs.navInactive,
+                    animationSpec = tween(200), label = "nav_tint_${item.route}"
+                )
                 Column(
                     Modifier.weight(1f).testTag("nav_${item.route}").clickable(
                         interactionSource = remember { MutableInteractionSource() }, indication = null
@@ -149,7 +157,7 @@ fun CitraNavBar(selected: String, onSelect: (String) -> Unit) {
                 ) {
                     Box(
                         Modifier.size(60.dp, 30.dp).clip(RoundedCornerShape(18.dp))
-                            .background(if (active) cs.primaryContainer else Color.Transparent),
+                            .background(background),
                         contentAlignment = Alignment.Center
                     ) { Icon(item.icon, item.label, Modifier.size(22.dp), tint = tint) }
                     Text(item.label, fontSize = 12.sp, lineHeight = 16.sp, color = tint,
@@ -164,7 +172,8 @@ fun CitraNavBar(selected: String, onSelect: (String) -> Unit) {
 @Composable
 fun BackRow(text: String, strong: Boolean = false, onBack: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onBack).padding(horizontal = 20.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().testTag("back_row").clickable(onClick = onBack)
+            .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(Icons.AutoMirrored.Filled.ArrowBack, null, Modifier.size(24.dp))

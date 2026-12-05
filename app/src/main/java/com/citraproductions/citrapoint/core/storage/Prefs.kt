@@ -15,6 +15,7 @@ internal val Context.citraStore by preferencesDataStore(name = "citra_prefs")
 class Prefs(context: Context) {
     private val ctx = context.applicationContext
     private val FAV = stringSetPreferencesKey("favorites")
+    private val THEME = stringPreferencesKey("theme_mode")
     private val DARK = booleanPreferencesKey("dark")
     private val EN = booleanPreferencesKey("english")
     private val HIST = stringPreferencesKey("history")
@@ -22,7 +23,9 @@ class Prefs(context: Context) {
     val favorites: Flow<List<String>> = ctx.citraStore.data.map { p ->
         (p[FAV] ?: emptySet()).toList().sorted()
     }
-    val dark: Flow<Boolean> = ctx.citraStore.data.map { it[DARK] ?: false }
+    val themeMode: Flow<ThemeMode> = ctx.citraStore.data.map { p ->
+        resolveThemeMode(p[THEME], if (DARK in p) p[DARK] else null)
+    }
     val english: Flow<Boolean> = ctx.citraStore.data.map { it[EN] ?: false }
     val history: Flow<List<String>> = ctx.citraStore.data.map { p ->
         p[HIST]?.split("\n")?.filter { it.isNotBlank() } ?: listOf("piagam")
@@ -35,8 +38,8 @@ class Prefs(context: Context) {
         }
     }
 
-    suspend fun setDark(value: Boolean) {
-        ctx.citraStore.edit { it[DARK] = value }
+    suspend fun setThemeMode(mode: ThemeMode) {
+        ctx.citraStore.edit { it[THEME] = mode.name }
     }
 
     suspend fun setEnglish(value: Boolean) {

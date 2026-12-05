@@ -1,5 +1,6 @@
 package com.citraproductions.citrapoint.feature.home
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -63,7 +64,8 @@ fun HomeScreen(
     vm: AppViewModel,
     onOpenProduct: (String) -> Unit,
     onOpenCategory: (String) -> Unit,
-    onOpenFavorites: () -> Unit
+    onOpenFavorites: () -> Unit,
+    onOpenCatalog: () -> Unit
 ) {
     val state by vm.ui.collectAsStateWithLifecycle()
     val skeleton = state.isLoading && state.products.isEmpty() && !state.isOffline
@@ -118,12 +120,12 @@ fun HomeScreen(
 
                 if (skeleton) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SectionTitle("Produk Unggulan", Modifier.padding(horizontal = 20.dp))
+                        SectionHeader("Produk Unggulan", "home_see_all_featured", onOpenCatalog)
                         CarouselSkeleton(count = 3, itemWidth = 152.dp, itemHeight = 236.dp)
                     }
                 } else if (state.featuredProducts.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SectionTitle("Produk Unggulan", Modifier.padding(horizontal = 20.dp))
+                        SectionHeader("Produk Unggulan", "home_see_all_featured", onOpenCatalog)
                         ProductCarousel(
                             state.featuredProducts, state.favorites, vm::toggleFav, onOpenProduct,
                             firstItemTag = "home_first_featured"
@@ -131,26 +133,55 @@ fun HomeScreen(
                     }
                 }
 
-                if (!skeleton && state.favoriteProducts.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                            Arrangement.SpaceBetween, Alignment.CenterVertically
-                        ) {
-                            SectionTitle("Produk Favorit")
-                            Text(
-                                "Lihat semua", fontSize = 12.sp, lineHeight = 20.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.testTag("home_see_all_favorites")
-                                    .clickable { onOpenFavorites() }
-                            )
-                        }
-                        ProductCarousel(
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionHeader("Produk Favorit", "home_see_all_favorites", onOpenFavorites)
+                    when {
+                        skeleton -> CarouselSkeleton(count = 2, itemWidth = 152.dp, itemHeight = 236.dp)
+                        state.favoriteProducts.isEmpty() -> FavoritesEmptyCard()
+                        else -> ProductCarousel(
                             state.favoriteProducts.take(6), state.favorites, vm::toggleFav, onOpenProduct
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionHeader(title: String, actionTag: String, onAction: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        Arrangement.SpaceBetween, Alignment.CenterVertically
+    ) {
+        SectionTitle(title)
+        Text(
+            "Lihat semua", fontSize = 12.sp, lineHeight = 20.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.testTag(actionTag).clickable(onClick = onAction)
+        )
+    }
+}
+
+@Composable
+private fun FavoritesEmptyCard() {
+    val cs = MaterialTheme.colorScheme
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
+            .testTag("home_favorites_empty"),
+        shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(1.dp, cs.outlineVariant)
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.StarBorder, null, Modifier.size(24.dp), tint = cs.onSurfaceVariant)
+            Spacer(Modifier.width(12.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Belum ada produk favorit", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Ketuk ikon bintang pada produk untuk menyimpannya di sini.",
+                    fontSize = 12.sp, lineHeight = 18.sp, color = cs.onSurfaceVariant
+                )
             }
         }
     }

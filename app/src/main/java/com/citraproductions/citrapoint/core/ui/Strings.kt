@@ -115,9 +115,12 @@ val Translations: Map<String, String> = mapOf(
     "Hubungi admin" to "Contact admin",
     "Butuh bantuan lebih lanjut? Hubungi tim admin kami." to "Need more help? Contact our admin team.",
     "Mode tampilan" to "Display mode",
+    "Sistem" to "System",
     "Terang" to "Light",
     "Gelap" to "Dark",
     "Bahasa aplikasi" to "App language",
+    "Tentang aplikasi" to "About app",
+    "Versi dan informasi aplikasi." to "Version and app information.",
     // Kontak
     "Lokasi" to "Location",
     "Portofolio" to "Portfolio",

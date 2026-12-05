@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.citraproductions.citrapoint.data.AppUiState
+import com.citraproductions.citrapoint.core.storage.ThemeMode
 import com.citraproductions.citrapoint.data.SubmitOutcome
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -23,7 +24,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun toggleFav(id: String) = container.toggleFavorite(id)
 
-    fun setDark(value: Boolean) = container.setDark(value)
+    fun setThemeMode(mode: ThemeMode) = container.setThemeMode(mode)
 
     fun changeLanguage(value: Boolean) = container.setEnglish(value)
 

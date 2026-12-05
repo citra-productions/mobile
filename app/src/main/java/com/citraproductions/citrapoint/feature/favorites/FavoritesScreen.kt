@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,7 +53,7 @@ fun FavoritesScreen(
 
     LaunchedEffect(list.size) { if (page > totalPages) page = totalPages }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().testTag("favorites_screen")) {
         LogoBar()
         Column(
             Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp),

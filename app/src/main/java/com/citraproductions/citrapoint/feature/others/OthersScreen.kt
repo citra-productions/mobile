@@ -15,16 +15,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.SettingsBrightness
 import androidx.compose.material.icons.outlined.ThumbUp
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -39,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.citraproductions.citrapoint.AppViewModel
+import com.citraproductions.citrapoint.core.storage.ThemeMode
 import com.citraproductions.citrapoint.core.ui.LogoBar
 import com.citraproductions.citrapoint.core.ui.Text
 import com.citraproductions.citrapoint.core.ui.selectedOption
@@ -78,7 +83,7 @@ private fun OptionChip(
         modifier.height(36.dp).clip(shape).background(if (selected) cs.selectedOption else cs.surface)
             .border(1.dp, if (selected) cs.primary else cs.outline, shape)
             .testTag(tag)
-            .clickable(onClick = onClick).padding(horizontal = 12.dp),
+            .selectable(selected = selected, onClick = onClick).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(icon, null, Modifier.size(16.dp), tint = if (selected) cs.onSurface else cs.onSurfaceVariant)
@@ -95,7 +100,8 @@ fun OthersScreen(
     onOpenPortfolio: () -> Unit,
     onOpenTestimony: () -> Unit,
     onOpenFaq: () -> Unit,
-    onOpenContact: () -> Unit
+    onOpenContact: () -> Unit,
+    onOpenAbout: () -> Unit
 ) {
     val state by vm.ui.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().testTag("more_screen")) {
@@ -124,10 +130,24 @@ fun OthersScreen(
                 "Butuh bantuan lebih lanjut? Hubungi tim admin kami.",
                 tag = "more_contact", onClick = onOpenContact
             )
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant,
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
             SettingCard(Icons.Outlined.LightMode, "Mode tampilan") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OptionChip(!state.dark, Icons.Outlined.LightMode, "Terang", "more_theme_light", Modifier.weight(1f)) { vm.setDark(false) }
-                    OptionChip(state.dark, Icons.Outlined.DarkMode, "Gelap", "more_theme_dark", Modifier.weight(1f)) { vm.setDark(true) }
+                    OptionChip(
+                        state.themeMode == ThemeMode.SYSTEM, Icons.Outlined.SettingsBrightness,
+                        "Sistem", "more_theme_system", Modifier.weight(1f)
+                    ) { vm.setThemeMode(ThemeMode.SYSTEM) }
+                    OptionChip(
+                        state.themeMode == ThemeMode.LIGHT, Icons.Outlined.LightMode,
+                        "Terang", "more_theme_light", Modifier.weight(1f)
+                    ) { vm.setThemeMode(ThemeMode.LIGHT) }
+                    OptionChip(
+                        state.themeMode == ThemeMode.DARK, Icons.Outlined.DarkMode,
+                        "Gelap", "more_theme_dark", Modifier.weight(1f)
+                    ) { vm.setThemeMode(ThemeMode.DARK) }
                 }
             }
             SettingCard(Icons.Outlined.Language, "Bahasa aplikasi") {
@@ -145,6 +165,11 @@ fun OthersScreen(
                     )
                 }
             }
+            SettingCard(
+                Icons.Outlined.Info, "Tentang aplikasi",
+                "Versi dan informasi aplikasi.",
+                tag = "more_about", onClick = onOpenAbout
+            )
         }
     }
 }

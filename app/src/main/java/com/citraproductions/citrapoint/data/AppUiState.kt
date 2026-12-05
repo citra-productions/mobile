@@ -6,6 +6,7 @@ import com.citraproductions.citrapoint.core.model.Product
 import com.citraproductions.citrapoint.core.model.ProductCategory
 import com.citraproductions.citrapoint.core.model.SiteContents
 import com.citraproductions.citrapoint.core.model.Testimony
+import com.citraproductions.citrapoint.core.storage.ThemeMode
 
 /** Seluruh data yang dibaca layar. Satu sumber, diperbarui oleh repository dan preferensi. */
 data class AppUiState(
@@ -19,7 +20,7 @@ data class AppUiState(
     val isOffline: Boolean = false,
     val hasLoaded: Boolean = false,
     val favorites: List<String> = emptyList(),
-    val dark: Boolean = false,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val english: Boolean = false,
     val history: List<String> = emptyList()
 ) {

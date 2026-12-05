@@ -6,6 +6,7 @@ import com.citraproductions.citrapoint.core.network.ApiFactory
 import com.citraproductions.citrapoint.core.network.isOnline
 import com.citraproductions.citrapoint.core.storage.Prefs
 import com.citraproductions.citrapoint.core.storage.PrefsCatalogCache
+import com.citraproductions.citrapoint.core.storage.ThemeMode
 import com.citraproductions.citrapoint.data.AppUiState
 import com.citraproductions.citrapoint.data.CatalogRepository
 import kotlinx.coroutines.CoroutineScope
@@ -42,10 +43,10 @@ class AppContainer(context: Context) {
     val state: StateFlow<AppUiState> = combine(
         repository.state,
         prefs.favorites,
-        prefs.dark,
+        prefs.themeMode,
         prefs.english,
         prefs.history
-    ) { catalog, favorites, dark, english, history ->
+    ) { catalog, favorites, themeMode, english, history ->
         AppUiState(
             categories = catalog.categories,
             products = catalog.products,
@@ -57,7 +58,7 @@ class AppContainer(context: Context) {
             isOffline = catalog.isOffline,
             hasLoaded = catalog.hasLoaded,
             favorites = favorites,
-            dark = dark,
+            themeMode = themeMode,
             english = english,
             history = history
         )
@@ -73,8 +74,8 @@ class AppContainer(context: Context) {
         scope.launch { prefs.toggleFavorite(id) }
     }
 
-    fun setDark(value: Boolean) {
-        scope.launch { prefs.setDark(value) }
+    fun setThemeMode(mode: ThemeMode) {
+        scope.launch { prefs.setThemeMode(mode) }
     }
 
     fun setEnglish(value: Boolean) {

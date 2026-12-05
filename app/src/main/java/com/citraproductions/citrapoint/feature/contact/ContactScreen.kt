@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -23,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,7 +44,7 @@ fun ContactScreen(vm: AppViewModel, onBack: () -> Unit) {
     val waUrl = info?.whatsapp?.takeIf { it.isNotBlank() }?.let { "https://wa.me/$it" }
     val igUrl = info?.instagram?.takeIf { it.isNotBlank() }?.let { "https://instagram.com/$it" }
     val mapUrl = info?.address?.takeIf { it.isNotBlank() }?.let { "geo:0,0?q=${Uri.encode(it)}" }
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().navigationBarsPadding().testTag("contact_screen")) {
         LogoBar()
         Column(Modifier.verticalScroll(rememberScrollState())) {
             BackRow("Kembali") { onBack() }

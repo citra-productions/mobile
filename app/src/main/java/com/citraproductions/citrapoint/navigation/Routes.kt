@@ -12,6 +12,7 @@ object Routes {
     const val Faq = "faq"
     const val Testimony = "testimony"
     const val Contact = "contact"
+    const val About = "about"
 
     private const val CategoryBase = "category"
     const val Category = "$CategoryBase/{slug}"

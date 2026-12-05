@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -51,11 +52,12 @@ fun SearchInputScreen(vm: AppViewModel, initial: String, onSubmit: (String) -> U
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     Column(
-        Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp)
+        Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 16.dp)
             .testTag("search_input_screen")
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onBack, Modifier.size(32.dp)) {
+            IconButton(onBack, Modifier.size(32.dp).testTag("search_back_button")) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali")
             }
             Spacer(Modifier.width(4.dp))

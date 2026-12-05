@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -59,7 +60,7 @@ fun ProductDetailScreen(id: String, vm: AppViewModel, onBack: () -> Unit) {
     val state by vm.ui.collectAsStateWithLifecycle()
     val p = state.products.firstOrNull { it.id == id }
     if (p == null) {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().navigationBarsPadding()) {
             LogoBar()
             BackRow("Kembali", strong = true) { onBack() }
             if (state.isLoading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(20.dp))
@@ -76,7 +77,7 @@ private fun ProductDetailContent(p: Product, vm: AppViewModel, favourite: Boolea
     val n = maxOf(1, p.photos.size)
     val pager = rememberPagerState(pageCount = { n })
     val scope = rememberCoroutineScope()
-    Box(Modifier.fillMaxSize().testTag("product_detail")) {
+    Box(Modifier.fillMaxSize().navigationBarsPadding().testTag("product_detail")) {
         Column(Modifier.fillMaxSize()) {
             LogoBar()
             Column(Modifier.verticalScroll(rememberScrollState())) {
