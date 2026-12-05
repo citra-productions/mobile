@@ -1,0 +1,28 @@
+appId: com.citraproductions.citrapoint
+name: Beranda dan detail dari produk unggulan
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: home_screen
+    timeout: 30000
+- assertVisible:
+    id: home_category_selempang
+- extendedWaitUntil:
+    visible:
+      id: home_first_featured
+    timeout: 20000
+- tapOn:
+    id: home_first_featured
+- extendedWaitUntil:
+    visible:
+      id: product_detail
+    timeout: 20000
+- assertVisible:
+    id: product_detail_title
+- pressKey: BACK
+- extendedWaitUntil:
+    visible:
+      id: home_screen
+    timeout: 20000

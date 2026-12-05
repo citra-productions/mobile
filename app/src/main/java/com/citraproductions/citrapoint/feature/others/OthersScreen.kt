@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,11 +46,13 @@ import com.citraproductions.citrapoint.core.ui.selectedOption
 @Composable
 private fun SettingCard(
     icon: ImageVector, title: String, subtitle: String? = null,
+    tag: String? = null,
     onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit = {}
 ) {
     val cs = MaterialTheme.colorScheme
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(cs.surfaceVariant)
+            .then(if (tag != null) Modifier.testTag(tag) else Modifier)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -65,12 +68,16 @@ private fun SettingCard(
 }
 
 @Composable
-private fun OptionChip(selected: Boolean, icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
+private fun OptionChip(
+    selected: Boolean, icon: ImageVector, label: String, tag: String,
+    modifier: Modifier, onClick: () -> Unit
+) {
     val cs = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(8.dp)
     Row(
         modifier.height(36.dp).clip(shape).background(if (selected) cs.selectedOption else cs.surface)
             .border(1.dp, if (selected) cs.primary else cs.outline, shape)
+            .testTag(tag)
             .clickable(onClick = onClick).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -91,7 +98,7 @@ fun OthersScreen(
     onOpenContact: () -> Unit
 ) {
     val state by vm.ui.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().testTag("more_screen")) {
         LogoBar()
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
@@ -100,39 +107,41 @@ fun OthersScreen(
             SettingCard(
                 Icons.Outlined.PhotoLibrary, "Portofolio",
                 "Lihat hasil kerja untuk acara dan momen sebelumnya.",
-                onClick = onOpenPortfolio
+                tag = "more_portfolio", onClick = onOpenPortfolio
             )
             SettingCard(
                 Icons.Outlined.ThumbUp, "Testimoni",
                 "Baca cerita pelanggan atau kirim testimoni Anda.",
-                onClick = onOpenTestimony
+                tag = "more_testimony", onClick = onOpenTestimony
             )
             SettingCard(
                 Icons.Outlined.Email, "Pertanyaan umum",
                 "Lihat jawaban cepat untuk pertanyaan yang sering ditanyakan.",
-                onClick = onOpenFaq
+                tag = "more_faq", onClick = onOpenFaq
             )
             SettingCard(
                 Icons.Outlined.Email, "Hubungi admin",
                 "Butuh bantuan lebih lanjut? Hubungi tim admin kami.",
-                onClick = onOpenContact
+                tag = "more_contact", onClick = onOpenContact
             )
             SettingCard(Icons.Outlined.LightMode, "Mode tampilan") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OptionChip(!state.dark, Icons.Outlined.LightMode, "Terang", Modifier.weight(1f)) { vm.setDark(false) }
-                    OptionChip(state.dark, Icons.Outlined.DarkMode, "Gelap", Modifier.weight(1f)) { vm.setDark(true) }
+                    OptionChip(!state.dark, Icons.Outlined.LightMode, "Terang", "more_theme_light", Modifier.weight(1f)) { vm.setDark(false) }
+                    OptionChip(state.dark, Icons.Outlined.DarkMode, "Gelap", "more_theme_dark", Modifier.weight(1f)) { vm.setDark(true) }
                 }
             }
             SettingCard(Icons.Outlined.Language, "Bahasa aplikasi") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OptionChip(!state.english, Icons.Outlined.Language, "Indonesia", Modifier.weight(1f)) { vm.changeLanguage(false) }
-                    OptionChip(state.english, Icons.Outlined.Language, "English", Modifier.weight(1f)) { vm.changeLanguage(true) }
+                    OptionChip(!state.english, Icons.Outlined.Language, "Indonesia", "more_language_id", Modifier.weight(1f)) { vm.changeLanguage(false) }
+                    OptionChip(state.english, Icons.Outlined.Language, "English", "more_language_en", Modifier.weight(1f)) { vm.changeLanguage(true) }
                 }
                 // Catatan hanya relevan saat antarmuka Inggris: konten dari API tetap Indonesia.
                 if (state.english) {
                     Text(
                         "App menus and buttons are available in English. Product details, FAQs, and other catalog content may still appear in Indonesian.",
-                        fontSize = 12.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                        fontSize = 12.sp, lineHeight = 18.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("more_language_note")
                     )
                 }
             }

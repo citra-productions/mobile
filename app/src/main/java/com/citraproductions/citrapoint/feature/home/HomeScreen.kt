@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,7 +68,7 @@ fun HomeScreen(
     val state by vm.ui.collectAsStateWithLifecycle()
     val skeleton = state.isLoading && state.products.isEmpty() && !state.isOffline
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().testTag("home_screen")) {
         LogoBar()
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
@@ -123,7 +124,10 @@ fun HomeScreen(
                 } else if (state.featuredProducts.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SectionTitle("Produk Unggulan", Modifier.padding(horizontal = 20.dp))
-                        ProductCarousel(state.featuredProducts, state.favorites, vm::toggleFav, onOpenProduct)
+                        ProductCarousel(
+                            state.featuredProducts, state.favorites, vm::toggleFav, onOpenProduct,
+                            firstItemTag = "home_first_featured"
+                        )
                     }
                 }
 
@@ -138,7 +142,8 @@ fun HomeScreen(
                                 "Lihat semua", fontSize = 12.sp, lineHeight = 20.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.clickable { onOpenFavorites() }
+                                modifier = Modifier.testTag("home_see_all_favorites")
+                                    .clickable { onOpenFavorites() }
                             )
                         }
                         ProductCarousel(
@@ -158,13 +163,20 @@ private fun CategoryCarousel(categories: List<ProductCategory>, onClick: (String
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         items(categories, key = { it.id }) { category ->
-            CompactCategoryCard(category, onClick = { onClick(category.id) })
+            CompactCategoryCard(
+                category, modifier = Modifier.testTag("home_category_${category.id}"),
+                onClick = { onClick(category.id) }
+            )
         }
     }
 }
 
 @Composable
-private fun CompactCategoryCard(category: ProductCategory, onClick: () -> Unit) {
+private fun CompactCategoryCard(
+    category: ProductCategory,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
     val cs = MaterialTheme.colorScheme
     val ctx = LocalContext.current
     val resId = androidx.compose.runtime.remember(category.id) {
@@ -172,7 +184,7 @@ private fun CompactCategoryCard(category: ProductCategory, onClick: () -> Unit) 
     }
     Card(
         onClick = onClick,
-        modifier = Modifier.width(96.dp),
+        modifier = modifier.width(96.dp),
         shape = RoundedCornerShape(10.dp),
         colors = CardDefaults.cardColors(containerColor = cs.surface),
         border = androidx.compose.foundation.BorderStroke(1.dp, cs.outlineVariant)
@@ -208,19 +220,22 @@ private fun ProductCarousel(
     products: List<Product>,
     favorites: List<String>,
     onFav: (String) -> Unit,
-    onOpen: (String) -> Unit
+    onOpen: (String) -> Unit,
+    firstItemTag: String? = null
 ) {
     LazyRow(
         contentPadding = PaddingValues(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         items(products, key = { it.id }) { product ->
+            val isFirst = product.id == products.firstOrNull()?.id
             ProductCard(
                 p = product,
                 fav = product.id in favorites,
                 onFav = { onFav(product.id) },
                 onClick = { onOpen(product.id) },
                 modifier = Modifier.width(152.dp)
+                    .then(if (isFirst && firstItemTag != null) Modifier.testTag(firstItemTag) else Modifier)
             )
         }
     }

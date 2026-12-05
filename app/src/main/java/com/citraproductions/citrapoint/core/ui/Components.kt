@@ -64,6 +64,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -140,7 +141,7 @@ fun CitraNavBar(selected: String, onSelect: (String) -> Unit) {
                 val active = item.route == selected
                 val tint = if (active) cs.onPrimaryContainer else cs.navInactive
                 Column(
-                    Modifier.weight(1f).clickable(
+                    Modifier.weight(1f).testTag("nav_${item.route}").clickable(
                         interactionSource = remember { MutableInteractionSource() }, indication = null
                     ) { onSelect(item.route) },
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -191,7 +192,10 @@ fun ProductImage(url: String?, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ProductCard(p: Product, fav: Boolean, onFav: () -> Unit, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun ProductCard(
+    p: Product, fav: Boolean, onFav: () -> Unit, onClick: () -> Unit,
+    modifier: Modifier = Modifier, favTestTag: String? = null
+) {
     val cs = MaterialTheme.colorScheme
     Card(
         onClick = onClick, modifier = modifier, shape = RoundedCornerShape(8.dp),
@@ -201,7 +205,11 @@ fun ProductCard(p: Product, fav: Boolean, onFav: () -> Unit, onClick: () -> Unit
         Column(Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(8.dp))) {
                 ProductImage(p.photos.firstOrNull()?.url, Modifier.fillMaxSize())
-                IconButton(onFav, Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 3.dp).size(32.dp)) {
+                IconButton(
+                    onFav,
+                    Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 3.dp).size(32.dp)
+                        .then(if (favTestTag != null) Modifier.testTag(favTestTag) else Modifier)
+                ) {
                     Icon(if (fav) Icons.Filled.Star else Icons.Outlined.StarBorder, "Favorit",
                         Modifier.size(24.dp), tint = Color.White)
                 }
@@ -220,13 +228,29 @@ fun ProductCard(p: Product, fav: Boolean, onFav: () -> Unit, onClick: () -> Unit
 @Composable
 fun ProductGrid(
     list: List<Product>, favorites: List<String>, onFav: (String) -> Unit,
-    gap: Dp = 12.dp, modifier: Modifier = Modifier, onOpen: (Product) -> Unit
+    gap: Dp = 12.dp, modifier: Modifier = Modifier,
+    itemTagPrefix: String? = null, firstItemTag: String? = null,
+    favTagPrefix: String? = null, onOpen: (Product) -> Unit
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
+        var index = 0
         list.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                 pair.forEach { p ->
-                    ProductCard(p, p.id in favorites, { onFav(p.id) }, { onOpen(p) }, Modifier.weight(1f))
+                    val tag = when {
+                        index == 0 && firstItemTag != null -> firstItemTag
+                        itemTagPrefix != null -> "${itemTagPrefix}_${p.id}"
+                        else -> null
+                    }
+                    ProductCard(
+                        p = p,
+                        fav = p.id in favorites,
+                        onFav = { onFav(p.id) },
+                        onClick = { onOpen(p) },
+                        modifier = Modifier.weight(1f).then(if (tag != null) Modifier.testTag(tag) else Modifier),
+                        favTestTag = favTagPrefix?.let { "${it}_${p.id}" }
+                    )
+                    index++
                 }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
@@ -345,7 +369,10 @@ fun SkeletonProducts() {
 // ---------------------------------------------------------------- Pagination
 /** Kontrol halaman. Tidak tampil saat daftar muat dalam satu halaman. */
 @Composable
-fun PaginationBar(page: Int, totalPages: Int, onPage: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun PaginationBar(
+    page: Int, totalPages: Int, onPage: (Int) -> Unit,
+    modifier: Modifier = Modifier, tagPrefix: String? = null
+) {
     if (totalPages <= 1) return
     val cs = MaterialTheme.colorScheme
     Row(
@@ -355,16 +382,19 @@ fun PaginationBar(page: Int, totalPages: Int, onPage: (Int) -> Unit, modifier: M
     ) {
         OutlinedButton(
             onClick = { onPage(page - 1) }, enabled = page > 1,
+            modifier = if (tagPrefix != null) Modifier.testTag("${tagPrefix}_prev_button") else Modifier,
             shape = RoundedCornerShape(8.dp),
             contentPadding = PaddingValues(horizontal = 14.dp),
             border = BorderStroke(1.dp, cs.outlineVariant)
         ) { Text("Sebelumnya", fontSize = 12.sp, fontWeight = FontWeight.Medium) }
         Text(
             tr("Halaman $page dari $totalPages", "Page $page of $totalPages"),
-            fontSize = 12.sp, lineHeight = 16.sp, color = cs.onSurfaceVariant
+            fontSize = 12.sp, lineHeight = 16.sp, color = cs.onSurfaceVariant,
+            modifier = if (tagPrefix != null) Modifier.testTag("${tagPrefix}_page_indicator") else Modifier
         )
         OutlinedButton(
             onClick = { onPage(page + 1) }, enabled = page < totalPages,
+            modifier = if (tagPrefix != null) Modifier.testTag("${tagPrefix}_next_button") else Modifier,
             shape = RoundedCornerShape(8.dp),
             contentPadding = PaddingValues(horizontal = 14.dp),
             border = BorderStroke(1.dp, cs.outlineVariant)
@@ -404,7 +434,8 @@ fun OfflineBanner(onRetry: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 fun EmptyState(
     icon: ImageVector, title: String, description: String,
-    buttonText: String, onClick: () -> Unit, modifier: Modifier = Modifier
+    buttonText: String, onClick: () -> Unit, modifier: Modifier = Modifier,
+    buttonTag: String? = null
 ) {
     val cs = MaterialTheme.colorScheme
     Column(
@@ -418,7 +449,9 @@ fun EmptyState(
         Text(description, fontSize = 12.sp, lineHeight = 18.sp, color = cs.onSurfaceVariant, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
         Button(
-            onClick, Modifier.height(34.dp), shape = CircleShape,
+            onClick,
+            Modifier.height(34.dp).then(if (buttonTag != null) Modifier.testTag(buttonTag) else Modifier),
+            shape = CircleShape,
             contentPadding = PaddingValues(horizontal = 22.dp),
             colors = ButtonDefaults.buttonColors(containerColor = cs.primary, contentColor = cs.onPrimary)
         ) { Text(buttonText, fontSize = 12.sp, fontWeight = FontWeight.Medium) }

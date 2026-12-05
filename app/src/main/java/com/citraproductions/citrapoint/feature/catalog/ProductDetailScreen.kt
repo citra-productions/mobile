@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -75,7 +76,7 @@ private fun ProductDetailContent(p: Product, vm: AppViewModel, favourite: Boolea
     val n = maxOf(1, p.photos.size)
     val pager = rememberPagerState(pageCount = { n })
     val scope = rememberCoroutineScope()
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().testTag("product_detail")) {
         Column(Modifier.fillMaxSize()) {
             LogoBar()
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -120,7 +121,10 @@ private fun ProductDetailContent(p: Product, vm: AppViewModel, favourite: Boolea
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(p.price, fontSize = 28.sp, lineHeight = 36.sp)
-                        Text(p.name, fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            p.name, fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.testTag("product_detail_title")
+                        )
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Spesifikasi", fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)

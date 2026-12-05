@@ -21,10 +21,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -43,7 +44,7 @@ import com.citraproductions.citrapoint.feature.favorites.FavoritesScreen
 import com.citraproductions.citrapoint.feature.home.HomeScreen
 import com.citraproductions.citrapoint.feature.others.OthersScreen
 import com.citraproductions.citrapoint.feature.portfolio.PortfolioScreen
-import com.citraproductions.citrapoint.feature.search.CatalogScreen
+import com.citraproductions.citrapoint.feature.search.CatalogRoute
 import com.citraproductions.citrapoint.feature.search.SearchInputScreen
 import com.citraproductions.citrapoint.feature.splash.SplashScreen
 import com.citraproductions.citrapoint.feature.testimony.TestimonyScreen
@@ -78,13 +79,21 @@ private fun AppNavigation(vm: AppViewModel) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
+    var selectedTab by rememberSaveable { mutableStateOf(Routes.Home) }
+    LaunchedEffect(route) {
+        if (route != null && route in Routes.Tabs) selectedTab = route
+    }
 
     Scaffold(
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
             // Layar input pencarian memakai seluruh layar tanpa navbar.
             if (route != Routes.SearchInput) {
-                CitraNavBar(selectedTab(nav.currentBackStack.value)) { nav.navigateToTab(it) }
+                CitraNavBar(selectedTab) { tab ->
+                    selectedTab = tab
+                    nav.navigateToTab(tab)
+                }
             }
         }
     ) { pad ->
@@ -112,7 +121,7 @@ private fun AppNavigation(vm: AppViewModel) {
                 )
             }
             composable(Routes.Catalog) {
-                CatalogScreen(
+                CatalogRoute(
                     vm,
                     onOpenProduct = { nav.navigate(Routes.product(it)) },
                     onOpenInput = { nav.navigate(Routes.SearchInput) }
@@ -174,9 +183,6 @@ private fun AppNavigation(vm: AppViewModel) {
         }
     }
 }
-
-private fun selectedTab(backStack: List<NavBackStackEntry>): String =
-    backStack.lastOrNull { it.destination.route in Routes.Tabs }?.destination?.route ?: Routes.Home
 
 private fun NavHostController.navigateToTab(route: String) {
     if (currentDestination?.route == route) return

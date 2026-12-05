@@ -71,6 +71,28 @@ Beranda memakai tiga deret horizontal: kategori (semua), produk unggulan
 (`is_featured`), dan produk favorit (maksimal enam, dengan tautan ke tab
 Favorit).
 
+## Pengujian
+
+Tes state, repository, dan layar Compose berjalan di JVM tanpa emulator:
+
+```bash
+bash ./gradlew :app:testDebugUnitTest
+bash ./gradlew :app:lintDebug
+```
+
+Tes layar memakai Compose UI Test dengan Robolectric dan dirender langsung dari
+state, sehingga tidak butuh perangkat.
+
+Alur end-to-end memakai Maestro dengan selector dari `testTag`:
+
+```bash
+nix run nixpkgs#maestro -- test .maestro
+```
+
+Alur yang tersedia: `home.yaml`, `catalog.yaml` (pagination dan kembali dari
+detail), dan `settings.yaml` (bahasa dan tema). Panduan kerja agent untuk
+perubahan berikutnya ada di `AGENTS.md`.
+
 ## Mengarahkan API ke server lokal
 
 Build debug bisa diarahkan ke API lokal tanpa mengubah kode:

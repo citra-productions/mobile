@@ -1,0 +1,63 @@
+appId: com.citraproductions.citrapoint
+name: Katalog, pagination, dan kembali dari detail
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: nav_catalog
+    timeout: 30000
+- tapOn:
+    id: nav_catalog
+- extendedWaitUntil:
+    visible:
+      id: catalog_chip_all
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: catalog_page_indicator
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: catalog_page_indicator
+    text: "Halaman 1 dari 2"
+- tapOn:
+    id: catalog_next_button
+- extendedWaitUntil:
+    visible:
+      id: catalog_first_product
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: catalog_page_indicator
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: catalog_page_indicator
+    text: "Halaman 2 dari 2"
+- scrollUntilVisible:
+    element:
+      id: catalog_first_product
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: catalog_first_product
+- extendedWaitUntil:
+    visible:
+      id: product_detail
+    timeout: 20000
+- assertVisible:
+    id: product_detail_title
+- pressKey: back
+- extendedWaitUntil:
+    visible:
+      id: catalog_screen
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: catalog_page_indicator
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: catalog_page_indicator
+    text: "Halaman 2 dari 2"

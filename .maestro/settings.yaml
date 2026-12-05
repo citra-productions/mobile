@@ -1,0 +1,47 @@
+appId: com.citraproductions.citrapoint
+name: Pengaturan bahasa dan tema
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: nav_more
+    timeout: 30000
+- tapOn:
+    id: nav_more
+- extendedWaitUntil:
+    visible:
+      id: more_screen
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: more_language_en
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: more_language_en
+- scrollUntilVisible:
+    element:
+      id: more_language_note
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: more_language_note
+- scrollUntilVisible:
+    element:
+      id: more_theme_dark
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: more_theme_dark
+- scrollUntilVisible:
+    element:
+      id: more_language_id
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: more_language_id
+- extendedWaitUntil:
+    notVisible:
+      id: more_language_note
+    timeout: 20000
