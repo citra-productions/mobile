@@ -13,8 +13,8 @@ android {
         applicationId = "com.citraproductions.citrapoint"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
 
         // Alamat API produksi. Untuk pengujian lokal:
         // ./gradlew -Pcitra.apiBaseUrl=http://10.0.2.2:8000/api/v1/ ...
