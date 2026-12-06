@@ -18,8 +18,6 @@ import androidx.compose.animation.core.tween
  * tab bertukar dengan crossfade, detail memakai push/pop, input pencarian memakai modal.
  */
 internal object CitraMotion {
-    const val SplashMs = 320
-
     private const val TabMs = 200
     private const val EnterMs = 280
     private const val ExitMs = 240

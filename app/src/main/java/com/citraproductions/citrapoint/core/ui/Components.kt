@@ -35,8 +35,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Star
@@ -75,7 +75,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import com.citraproductions.citrapoint.R
 import com.citraproductions.citrapoint.core.model.Product
 import com.citraproductions.citrapoint.core.model.ProductCategory
@@ -89,13 +89,13 @@ fun Context.openUrl(url: String) {
 }
 
 // ---------------------------------------------------------------- Logo
-/** Logo segitiga Citra (res/drawable/logo_citra.png). */
+/** Logo segitiga Citra (res/drawable/ic_citra_mark.xml). */
 @Composable
 fun CitraMark(dimension: Dp) {
-    Image(painterResource(R.drawable.logo_citra), null, Modifier.size(dimension))
+    Image(painterResource(R.drawable.ic_citra_mark), null, Modifier.size(dimension))
 }
 
-/** Tulisan "Citra Productions" versi teks (cadangan). */
+/** Tulisan "Citra Productions" versi teks, mengikuti warna tema. */
 @Composable
 fun CitraWordmark(citraSize: TextUnit = 28.sp, subSize: TextUnit = 8.sp) {
     Row(verticalAlignment = Alignment.Bottom) {
@@ -114,10 +114,7 @@ fun LogoBar() {
         Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
             CitraMark(32.dp)
             Spacer(Modifier.width(10.dp))
-            Image(
-                painterResource(R.drawable.logofont_citra), null,
-                Modifier.height(32.dp).width(108.dp), contentScale = ContentScale.Fit
-            )
+            CitraWordmark()
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
@@ -473,7 +470,7 @@ fun WhatsAppButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         onClick, modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(8.dp),
         colors = ButtonDefaults.buttonColors(containerColor = WaGreen, contentColor = Color.White)
     ) {
-        Icon(Icons.Default.Chat, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
+        Icon(Icons.AutoMirrored.Filled.Chat, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
         Text("Chat melalui WhatsApp", fontSize = 16.sp, fontWeight = FontWeight.Medium)
     }
 }

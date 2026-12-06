@@ -5,7 +5,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -27,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -52,13 +52,13 @@ import com.citraproductions.citrapoint.feature.others.OthersScreen
 import com.citraproductions.citrapoint.feature.portfolio.PortfolioScreen
 import com.citraproductions.citrapoint.feature.search.CatalogRoute
 import com.citraproductions.citrapoint.feature.search.SearchInputScreen
-import com.citraproductions.citrapoint.feature.splash.SplashScreen
 import com.citraproductions.citrapoint.feature.testimony.TestimonyScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        installSplashScreen()
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContent { CitraRoot() }
     }
 }
@@ -76,23 +76,7 @@ fun CitraRoot() {
         ThemeMode.DARK -> true
     }
     LaunchedEffect(dark) { activity?.paintWindow(dark) }
-    CitraTheme(dark, state.english) { AppNavigation(vm) }
-}
-
-@Composable
-private fun AppNavigation(vm: AppViewModel) {
-    var showSplash by rememberSaveable { mutableStateOf(true) }
-    Crossfade(
-        targetState = showSplash,
-        animationSpec = tween(CitraMotion.SplashMs),
-        label = "splash"
-    ) { splash ->
-        if (splash) {
-            SplashScreen { showSplash = false }
-        } else {
-            CitraNavHost(vm)
-        }
-    }
+    CitraTheme(dark, state.english) { CitraNavHost(vm) }
 }
 
 @Composable

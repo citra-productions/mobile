@@ -16,3 +16,6 @@ local.properties
 
 # IDE state
 .idea/
+
+# Android CLI skills are local tooling, not project source
+.agents/

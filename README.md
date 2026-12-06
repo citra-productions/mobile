@@ -57,9 +57,14 @@ Paket aplikasi `com.citraproductions.citrapoint`, dipisah per tanggung jawab:
 - `core/ui`: tema, komponen bersama, dan kamus bahasa.
 - `data`: `CatalogRepository`, satu sumber state katalog untuk semua layar.
 - `feature`: layar per fitur (home, search, catalog, favorites, others, contact,
-  faq, portfolio, testimony, splash).
+  faq, portfolio, testimony).
 - `navigation`: satu Activity dengan Navigation Compose, route bertipe jelas,
   dan state per tab yang disimpan saat berpindah tab.
+
+Splash memakai `androidx.core:core-splashscreen` dengan tema
+`Theme.CitraPoint.Starting`, jadi Android 12+ memakai system splash dan versi
+lama memakai tampilan kompatibel. Ikon launcher memakai adaptive icon Citra
+dengan layer monochrome dan ikon legacy untuk API 24-25.
 
 `CitraApp` membuat satu `AppContainer` berisi repository dan preferensi.
 `AppViewModel` membaca `StateFlow<AppUiState>` dari container tersebut, jadi
