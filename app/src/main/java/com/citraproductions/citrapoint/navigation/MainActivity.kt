@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -52,6 +53,7 @@ import com.citraproductions.citrapoint.feature.others.OthersScreen
 import com.citraproductions.citrapoint.feature.portfolio.PortfolioScreen
 import com.citraproductions.citrapoint.feature.search.CatalogRoute
 import com.citraproductions.citrapoint.feature.search.SearchInputScreen
+import com.citraproductions.citrapoint.feature.splash.SplashScreen
 import com.citraproductions.citrapoint.feature.testimony.TestimonyScreen
 
 class MainActivity : ComponentActivity() {
@@ -76,7 +78,24 @@ fun CitraRoot() {
         ThemeMode.DARK -> true
     }
     LaunchedEffect(dark) { activity?.paintWindow(dark) }
-    CitraTheme(dark, state.english) { CitraNavHost(vm) }
+    CitraTheme(dark, state.english) {
+        Crossfade(
+            targetState = vm.splashDone,
+            animationSpec = tween(CitraMotion.SplashMs),
+            label = "splash"
+        ) { done ->
+            if (done) {
+                CitraNavHost(vm)
+            } else {
+                SplashScreen(
+                    loading = state.isLoading,
+                    ready = state.hasLoaded || state.isOffline,
+                    startedAt = vm.splashStartedAt,
+                    onDone = vm::finishSplash
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -134,6 +153,12 @@ private fun CitraNavHost(vm: AppViewModel) {
                         vm.query = ""
                         vm.chip = null
                         nav.navigateToTab(Routes.Catalog)
+                    },
+                    onOpenSearch = {
+                        vm.query = ""
+                        vm.chip = null
+                        nav.navigateToTab(Routes.Catalog)
+                        nav.navigate(Routes.SearchInput)
                     }
                 )
             }

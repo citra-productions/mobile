@@ -22,14 +22,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.citraproductions.citrapoint.AppViewModel
+import com.citraproductions.citrapoint.core.ui.CitraTabHeader
 import com.citraproductions.citrapoint.core.ui.EmptyState
-import com.citraproductions.citrapoint.core.ui.LogoBar
 import com.citraproductions.citrapoint.core.ui.PaginationBar
 import com.citraproductions.citrapoint.core.ui.ProductGrid
-import com.citraproductions.citrapoint.core.ui.SectionTitle
 import com.citraproductions.citrapoint.core.ui.Text
 import com.citraproductions.citrapoint.core.ui.clampPage
 import com.citraproductions.citrapoint.core.ui.pageCount
@@ -54,41 +52,39 @@ fun FavoritesScreen(
     LaunchedEffect(list.size) { if (page > totalPages) page = totalPages }
 
     Column(Modifier.fillMaxSize().testTag("favorites_screen")) {
-        LogoBar()
-        Column(
-            Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            SectionTitle("Produk Favorit")
-            if (list.isEmpty()) {
+        CitraTabHeader(tr("Favorit", "Favorites"))
+        if (list.isEmpty()) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                EmptyState(
+                    Icons.Outlined.StarBorder, tr("Belum ada Favorit", "No Favorites Yet"),
+                    tr(
+                        "Ketuk ikon bintang pada produk untuk menyimpannya di sini.",
+                        "Tap the star icon on a product to save it here."
+                    ),
+                    tr("Jelajahi produk", "Browse products"),
+                    onBrowse
+                )
+            }
+        } else {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(scroll).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 Text(
-                    "Belum ada produk yang difavoritkan", fontSize = 12.sp, lineHeight = 20.sp,
+                    tr(
+                        "Menampilkan ${list.size} produk favorit",
+                        "Showing ${list.size} favorite products"
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    EmptyState(
-                        Icons.Outlined.StarBorder, "Belum ada Favorit",
-                        "Ketuk ikon bintang pada produk untuk menyimpannya di sini.", "Jelajahi produk",
-                        onBrowse
-                    )
-                }
-            } else {
-                Column(
-                    Modifier.verticalScroll(scroll),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        tr("Menampilkan ${list.size} produk favorit", "Showing ${list.size} favorite products"),
-                        fontSize = 12.sp, lineHeight = 20.sp, color = MaterialTheme.colorScheme.onSurface
-                    )
-                    ProductGrid(
-                        pageItems(list, currentPage), state.favorites, vm::toggleFav, gap = 8.dp
-                    ) { onOpenProduct(it.id) }
-                    PaginationBar(currentPage, totalPages, onPage = {
-                        page = it
-                        scope.launch { scroll.animateScrollTo(0) }
-                    })
-                }
+                ProductGrid(
+                    pageItems(list, currentPage), state.favorites, vm::toggleFav, gap = 12.dp
+                ) { onOpenProduct(it.id) }
+                PaginationBar(currentPage, totalPages, onPage = {
+                    page = it
+                    scope.launch { scroll.animateScrollTo(0) }
+                })
             }
         }
     }

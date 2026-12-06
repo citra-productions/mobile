@@ -142,6 +142,47 @@ val Translations: Map<String, String> = mapOf(
     "Hubungi admin melalui WhatsApp dengan menyebutkan nama pemesan." to "Contact the admin via WhatsApp and mention the name on the order.",
     "Belum menemukan jawaban?" to "Can't find an answer?",
     "Sampaikan pertanyaan Anda langsung melalui WhatsApp." to "Send your question directly via WhatsApp.",
+    // Tambahan UI modern
+    "Kategori" to "Category",
+    "Detail produk" to "Product detail",
+    "Kontak" to "Contact",
+    "Menyiapkan aplikasi..." to "Preparing app...",
+    "Belum ada pencarian tersimpan." to "No saved searches yet.",
+    "Belum ada produk favorit" to "No favorite products yet",
+    "Pertanyaan" to "Question",
+    "Mengirim..." to "Sending...",
+    "Kirim pertanyaan" to "Send question",
+    "Kirim testimoni" to "Send testimonial",
+    "Dukung" to "Support",
+    "Testimoni terbaru" to "Latest testimonials",
+    "Belum ada testimoni tayang." to "No published testimonials yet.",
+    "Produk: " to "Product: ",
+    "Nama" to "Name",
+    "Instansi atau acara (opsional)" to "Institution or event (optional)",
+    "Isi testimoni" to "Testimonial",
+    "Ceritakan pengalaman Anda. Testimoni tampil setelah diperiksa admin." to
+            "Tell us about your experience. Testimonials appear after admin review.",
+    "Belum ada foto" to "No photos yet",
+    "Pilihan" to "Featured",
+    "Hasil kerja untuk acara dan momen yang pernah dikerjakan." to
+            "Work from events and moments we have handled.",
+    "Belum ada portofolio" to "No portfolio yet",
+    "Portofolio akan tampil di sini setelah admin menambahkannya." to
+            "Portfolio will appear here after an admin adds it.",
+    "Belum ada produk di kategori ini" to "No products in this category yet",
+    "Indonesia" to "Indonesian",
+    "Aplikasi katalog souvenir Citra Productions" to "Citra Productions souvenir catalog app",
+    "Versi aplikasi" to "App version",
+    "CitraPoint membantu calon pembeli melihat katalog souvenir, menyimpan favorit, membaca portofolio dan testimoni, serta menghubungi admin Citra Productions." to
+            "CitraPoint helps buyers browse the souvenir catalog, save favorites, read the portfolio and testimonials, and contact the Citra Productions admin.",
+    "Katalog, portofolio, testimoni, dan FAQ diambil dari API Citra Productions." to
+            "The catalog, portfolio, testimonials, and FAQ come from the Citra Productions API.",
+    "Dibuat dengan Kotlin, Jetpack Compose, dan Material 3." to
+            "Built with Kotlin, Jetpack Compose, and Material 3.",
+    "Info kontak belum dapat dimuat." to "Contact info is not available yet.",
+    "Nomor WhatsApp belum tersedia." to "WhatsApp number is not available yet.",
+    "Kirim pertanyaan Anda. Admin akan menjawab dan menerbitkannya setelah diperiksa." to
+            "Send your question. An admin will answer and publish it after review.",
     // Pesan pengiriman data
     "Terlalu banyak permintaan. Coba lagi beberapa saat." to "Too many requests. Try again in a moment.",
     "Periksa kembali isian Anda." to "Check your input again.",

@@ -1,6 +1,7 @@
 package com.citraproductions.citrapoint
 
 import android.app.Application
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -17,8 +18,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     val ui: StateFlow<AppUiState> get() = container.state
 
+    val splashStartedAt = SystemClock.uptimeMillis()
+    var splashDone by mutableStateOf(false)
+        private set
+
     var query by mutableStateOf("")
     var chip by mutableStateOf<String?>(null)
+
+    fun finishSplash() {
+        splashDone = true
+    }
 
     fun load() = container.refresh()
 

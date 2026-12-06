@@ -1,31 +1,21 @@
 package com.citraproductions.citrapoint.feature.search
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material.icons.filled.WifiOff
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,18 +25,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.citraproductions.citrapoint.AppViewModel
+import com.citraproductions.citrapoint.core.ui.CitraSearchField
+import com.citraproductions.citrapoint.core.ui.CitraTabHeader
 import com.citraproductions.citrapoint.core.ui.EmptyState
-import com.citraproductions.citrapoint.core.ui.LogoBar
 import com.citraproductions.citrapoint.core.ui.PaginationBar
 import com.citraproductions.citrapoint.core.ui.ProductGrid
 import com.citraproductions.citrapoint.core.ui.SkeletonProducts
@@ -125,57 +111,37 @@ fun CatalogContent(
     val scope = rememberCoroutineScope()
 
     Column(modifier.fillMaxSize().testTag("catalog_screen")) {
-        LogoBar()
+        CitraTabHeader(tr("Katalog", "Catalog"))
         Column(
             Modifier.verticalScroll(scroll)
-                .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 10.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val barShape = RoundedCornerShape(12.dp)
-                Row(
-                    Modifier.fillMaxWidth().height(48.dp).clip(barShape)
-                        .border(1.dp, cs.outline, barShape)
-                        .testTag("catalog_search_bar")
-                        .clickable { onEvent(CatalogEvent.OpenSearch) }
-                        .padding(start = 12.dp, end = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            CitraSearchField(
+                query = state.query,
+                placeholder = tr("Cari produk atau kategori...", "Search products or categories..."),
+                onClick = { onEvent(CatalogEvent.OpenSearch) },
+                tag = "catalog_search_bar",
+                onClear = { onEvent(CatalogEvent.ClearQuery) },
+                clearTag = "catalog_clear_query"
+            )
+            if (!state.offline) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Outlined.Search, null, Modifier.size(20.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        state.query.ifBlank { "Cari produk atau kategori..." },
-                        Modifier.weight(1f), fontSize = 16.sp, lineHeight = 24.sp,
-                        color = if (state.query.isBlank()) cs.onSurfaceVariant else cs.onSurface,
-                        maxLines = 1
+                    CatalogChip(
+                        label = tr("Semua", "All"), selected = state.selectedCategory == null,
+                        tag = "catalog_chip_all",
+                        onClick = { onEvent(CatalogEvent.SelectCategory(null)) }
                     )
-                    if (state.query.isNotBlank()) {
-                        IconButton(
-                            onClick = { onEvent(CatalogEvent.ClearQuery) },
-                            modifier = Modifier.size(40.dp).testTag("catalog_clear_query")
-                        ) {
-                            Icon(Icons.Default.Close, "Hapus kata kunci", Modifier.size(20.dp))
-                        }
-                    }
-                }
-                if (!state.offline) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+                    state.categories.forEach { category ->
                         CatalogChip(
-                            label = "Semua", selected = state.selectedCategory == null,
-                            tag = "catalog_chip_all",
-                            onClick = { onEvent(CatalogEvent.SelectCategory(null)) }
+                            label = category.name,
+                            selected = state.selectedCategory == category.id,
+                            tag = "catalog_chip_${category.id}",
+                            onClick = { onEvent(CatalogEvent.SelectCategory(category.id)) }
                         )
-                        state.categories.forEach { category ->
-                            CatalogChip(
-                                label = category.name,
-                                selected = state.selectedCategory == category.id,
-                                tag = "catalog_chip_${category.id}",
-                                onClick = { onEvent(CatalogEvent.SelectCategory(category.id)) }
-                            )
-                        }
                     }
                 }
             }
@@ -183,26 +149,38 @@ fun CatalogContent(
             when {
                 state.offline -> Box(Modifier.testTag("catalog_offline")) {
                     EmptyState(
-                        Icons.Default.WifiOff, "Butuh koneksi untuk mencari",
-                        "Periksa koneksi internet kamu, lalu coba lagi.", "Coba lagi",
-                        { onEvent(CatalogEvent.Retry) }, Modifier.padding(top = 150.dp),
+                        Icons.Default.WifiOff, tr("Butuh koneksi untuk mencari", "Connection needed to search"),
+                        tr(
+                            "Periksa koneksi internet kamu, lalu coba lagi.",
+                            "Check your internet connection, then try again."
+                        ),
+                        tr("Coba lagi", "Try again"),
+                        { onEvent(CatalogEvent.Retry) }, Modifier.padding(top = 96.dp),
                         buttonTag = "catalog_retry"
                     )
                 }
                 state.loading -> Box(Modifier.testTag("catalog_loading")) { SkeletonProducts() }
                 state.products.isEmpty() -> Box(Modifier.testTag("catalog_empty")) {
                     EmptyState(
-                        Icons.Default.SearchOff, "Produk tidak ditemukan",
-                        "Coba kata kunci lain atau ubah kategori.", "Hapus filter",
-                        { onEvent(CatalogEvent.ClearFilters) }, Modifier.padding(top = 150.dp),
+                        Icons.Default.SearchOff, tr("Produk tidak ditemukan", "No products found"),
+                        tr(
+                            "Coba kata kunci lain atau ubah kategori.",
+                            "Try another keyword or change the category."
+                        ),
+                        tr("Hapus filter", "Clear filters"),
+                        { onEvent(CatalogEvent.ClearFilters) }, Modifier.padding(top = 96.dp),
                         buttonTag = "catalog_clear_filters"
                     )
                 }
                 else -> {
                     if (state.query.isNotBlank()) {
                         Text(
-                            tr("Menampilkan ${state.totalCount} produk", "Showing ${state.totalCount} products"),
-                            fontSize = 12.sp, lineHeight = 14.sp, color = cs.onSurfaceVariant,
+                            tr(
+                                "Menampilkan ${state.totalCount} produk",
+                                "Showing ${state.totalCount} products"
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = cs.onSurfaceVariant,
                             modifier = Modifier.testTag("catalog_result_count")
                         )
                     }
@@ -210,6 +188,7 @@ fun CatalogContent(
                         list = state.products,
                         favorites = state.favorites.toList(),
                         onFav = { onEvent(CatalogEvent.ToggleFavorite(it)) },
+                        gap = 12.dp,
                         itemTagPrefix = "catalog_product",
                         firstItemTag = "catalog_first_product",
                         favTagPrefix = "catalog_favorite"
@@ -231,17 +210,15 @@ fun CatalogContent(
 
 @Composable
 private fun CatalogChip(label: String, selected: Boolean, tag: String, onClick: () -> Unit) {
-    val cs = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(8.dp)
-    Box(
-        Modifier.clip(shape).background(if (selected) cs.primary else Color.Transparent)
-            .border(1.dp, cs.outline, shape)
-            .testTag(tag)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 4.dp)
-    ) {
-        Text(label, fontSize = 16.sp, lineHeight = 24.sp,
-            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
-            color = if (selected) cs.onPrimary else cs.onSurface)
-    }
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label, style = MaterialTheme.typography.labelLarge) },
+        modifier = Modifier.testTag(tag),
+        shape = CircleShape,
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.primary,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+        )
+    )
 }

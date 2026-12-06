@@ -21,9 +21,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ThumbUp
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text as MaterialText
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,16 +34,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.citraproductions.citrapoint.AppViewModel
 import com.citraproductions.citrapoint.core.model.Photo
-import com.citraproductions.citrapoint.core.ui.BackRow
+import com.citraproductions.citrapoint.core.ui.CitraTopBar
 import com.citraproductions.citrapoint.core.ui.EmptyState
-import com.citraproductions.citrapoint.core.ui.LogoBar
 import com.citraproductions.citrapoint.core.ui.PaginationBar
 import com.citraproductions.citrapoint.core.ui.Text
 import com.citraproductions.citrapoint.core.ui.clampPage
@@ -61,14 +57,20 @@ private fun monthName(month: Int): String = listOf(
 private fun PhotoPager(photos: List<Photo>) {
     if (photos.isEmpty()) {
         Box(
-            Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(RoundedCornerShape(8.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+            Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             contentAlignment = Alignment.Center
-        ) { Text(tr("Belum ada foto", "No photos yet"), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        ) {
+            Text(
+                tr("Belum ada foto", "No photos yet"),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         return
     }
     val pager = rememberPagerState(pageCount = { photos.size })
-    Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(RoundedCornerShape(8.dp))) {
+    Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(RoundedCornerShape(12.dp))) {
         HorizontalPager(state = pager) { page ->
             val photo = photos[page]
             AsyncImage(
@@ -77,12 +79,12 @@ private fun PhotoPager(photos: List<Photo>) {
             )
         }
         if (photos.size > 1) {
-            MaterialText(
+            Text(
                 "${pager.currentPage + 1}/${photos.size}",
                 Modifier.align(Alignment.BottomStart).padding(8.dp)
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), RoundedCornerShape(4.dp))
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), RoundedCornerShape(6.dp))
                     .padding(horizontal = 8.dp, vertical = 4.dp),
-                fontSize = 12.sp
+                style = MaterialTheme.typography.labelSmall
             )
         }
     }
@@ -96,56 +98,73 @@ fun PortfolioScreen(vm: AppViewModel, onBack: () -> Unit) {
     val totalPages = pageCount(items.size)
     val currentPage = clampPage(page, items.size)
     LaunchedEffect(items.size) { if (page > totalPages) page = totalPages }
+
     Column(Modifier.fillMaxSize().navigationBarsPadding().testTag("portfolio_screen")) {
-        LogoBar()
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            BackRow(tr("Kembali", "Back")) { onBack() }
-            Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text(tr("Portofolio", "Portfolio"), fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    tr("Hasil kerja untuk acara dan momen yang pernah dikerjakan.", "Work from events and moments we have handled."),
-                    fontSize = 16.sp, lineHeight = 24.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+        CitraTopBar(title = tr("Portofolio", "Portfolio"), onBack = onBack)
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(
+                tr(
+                    "Hasil kerja untuk acara dan momen yang pernah dikerjakan.",
+                    "Work from events and moments we have handled."
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (items.isEmpty()) {
+                EmptyState(
+                    Icons.Outlined.ThumbUp, tr("Belum ada portofolio", "No portfolio yet"),
+                    tr(
+                        "Portofolio akan tampil di sini setelah admin menambahkannya.",
+                        "Portfolio will appear here after an admin adds it."
+                    ),
+                    tr("Coba lagi", "Try again"), { vm.load() }
                 )
-                if (items.isEmpty()) {
-                    EmptyState(
-                        Icons.Outlined.ThumbUp, tr("Belum ada portofolio", "No portfolio yet"),
-                        tr("Portofolio akan tampil di sini setelah admin menambahkannya.", "Portfolio will appear here after an admin adds it."),
-                        tr("Coba lagi", "Try again"), { vm.load() }
-                    )
-                } else {
-                    pageItems(items, currentPage).forEach { item ->
-                        Card(
-                            shape = RoundedCornerShape(8.dp),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                        ) {
-                            Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                PhotoPager(item.photos)
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(item.title, Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                                    if (item.isFeatured) {
-                                        Text(
-                                            tr("Pilihan", "Featured"), fontSize = 11.sp,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.background(
-                                                MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(4.dp)
-                                            ).padding(horizontal = 6.dp, vertical = 2.dp)
-                                        )
-                                    }
-                                }
+            } else {
+                pageItems(items, currentPage).forEach { item ->
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PhotoPager(item.photos)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    "${monthName(item.month)} ${item.year}",
-                                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    item.title, Modifier.weight(1f),
+                                    style = MaterialTheme.typography.titleMedium
                                 )
-                                if (item.description.isNotBlank()) {
-                                    Text(item.description, fontSize = 14.sp, lineHeight = 21.sp)
+                                if (item.isFeatured) {
+                                    Text(
+                                        tr("Pilihan", "Featured"),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.background(
+                                            MaterialTheme.colorScheme.primaryContainer,
+                                            RoundedCornerShape(999.dp)
+                                        ).padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
                                 }
+                            }
+                            Text(
+                                "${monthName(item.month)} ${item.year}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            if (item.description.isNotBlank()) {
+                                Text(
+                                    item.description,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
                             }
                         }
                     }
                 }
-                PaginationBar(currentPage, totalPages, onPage = { page = it })
-                Spacer(Modifier.height(16.dp))
             }
+            PaginationBar(currentPage, totalPages, onPage = { page = it })
+            Spacer(Modifier.height(8.dp))
         }
     }
 }

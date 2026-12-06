@@ -61,10 +61,11 @@ Paket aplikasi `com.citraproductions.citrapoint`, dipisah per tanggung jawab:
 - `navigation`: satu Activity dengan Navigation Compose, route bertipe jelas,
   dan state per tab yang disimpan saat berpindah tab.
 
-Splash memakai `androidx.core:core-splashscreen` dengan tema
-`Theme.CitraPoint.Starting`, jadi Android 12+ memakai system splash dan versi
-lama memakai tampilan kompatibel. Ikon launcher memakai adaptive icon Citra
-dengan layer monochrome dan ikon legacy untuk API 24-25.
+Splash memakai `androidx.core:core-splashscreen` untuk starting window native,
+lalu layar brand Compose singkat (650-1200 ms) dengan wordmark, progress, dan
+transisi yang sama. Ikon launcher memakai adaptive icon Citra dengan layer
+monochrome dan ikon legacy untuk API 24-25. Tipografi, spacing, dan permukaan
+card mengikuti token Material 3 di `core/ui/Theme.kt`.
 
 `CitraApp` membuat satu `AppContainer` berisi repository dan preferensi.
 `AppViewModel` membaca `StateFlow<AppUiState>` dari container tersebut, jadi
