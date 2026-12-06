@@ -29,6 +29,7 @@ import com.citraproductions.citrapoint.feature.others.SettingCard
 import com.citraproductions.citrapoint.feature.others.ThemeSelector
 import com.citraproductions.citrapoint.feature.search.CatalogContent
 import com.citraproductions.citrapoint.feature.search.CatalogUiState
+import com.citraproductions.citrapoint.feature.splash.SplashContent
 
 private val previewProduct = Product(
     id = "samir-emerald",
@@ -68,6 +69,14 @@ private fun ProductCardDarkPreview() {
         Box(Modifier.background(Color(0xFF0F1320)).padding(16.dp)) {
             ProductCard(previewProduct, fav = false, onFav = {}, onClick = {})
         }
+    }
+}
+
+@Preview(name = "Splash", showBackground = true, widthDp = 411, heightDp = 891)
+@Composable
+private fun SplashPreview() {
+    CitraTheme(dark = false) {
+        SplashContent(loading = true)
     }
 }
 

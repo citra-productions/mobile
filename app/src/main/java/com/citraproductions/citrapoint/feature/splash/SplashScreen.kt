@@ -9,9 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
@@ -29,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.citraproductions.citrapoint.core.ui.CitraMark
+import com.citraproductions.citrapoint.core.ui.CitraRed
 import com.citraproductions.citrapoint.core.ui.CitraWordmark
 import com.citraproductions.citrapoint.core.ui.Navy
 import com.citraproductions.citrapoint.core.ui.Text
@@ -37,6 +36,8 @@ import kotlinx.coroutines.delay
 
 private const val MinSplashMs = 650L
 private const val MaxSplashMs = 1_200L
+private val MutedText = Color(0xFF525252)
+private val ProgressTrack = Color(0xFFDCE3F3)
 
 @Composable
 fun SplashScreen(
@@ -58,45 +59,46 @@ fun SplashScreen(
         currentOnDone()
     }
 
+    SplashContent(loading)
+}
+
+/** Konten splash tanpa timer, bisa dirender sebagai preview. */
+@Composable
+fun SplashContent(loading: Boolean) {
     Box(
-        Modifier.fillMaxSize().background(Navy).testTag("splash_screen")
+        Modifier.fillMaxSize().background(Color.White).testTag("splash_screen")
     ) {
         Column(
             Modifier.align(Alignment.Center),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(
-                Modifier.size(160.dp).clip(CircleShape).background(Color.White),
-                contentAlignment = Alignment.Center
-            ) {
-                CitraMark(108.dp)
-            }
-            Spacer(Modifier.height(24.dp))
+            CitraMark(112.dp)
+            Spacer(Modifier.height(28.dp))
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
-                    "Citra", color = Color.White, fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.Bold, fontSize = 40.sp, letterSpacing = 2.sp
+                    "Citra", color = CitraRed, fontFamily = FontFamily.Serif,
+                    fontWeight = FontWeight.Bold, fontSize = 44.sp, letterSpacing = 2.sp
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    "Point", color = Color(0xFFB9CCFF), fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, fontSize = 26.sp,
+                    "Point", color = Navy, fontFamily = FontFamily.Serif,
+                    fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, fontSize = 28.sp,
                     modifier = Modifier.padding(bottom = 4.dp)
                 )
             }
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(32.dp))
             LinearProgressIndicator(
-                Modifier.width(104.dp).height(3.dp).clip(RoundedCornerShape(2.dp)),
-                color = Color.White,
-                trackColor = Color.White.copy(alpha = 0.24f)
+                Modifier.width(120.dp).height(4.dp).clip(RoundedCornerShape(2.dp)),
+                color = Navy,
+                trackColor = ProgressTrack
             )
             Spacer(Modifier.height(10.dp))
             Text(
                 if (loading) tr("Memuat data...", "Loading data...")
                 else tr("Menyiapkan aplikasi...", "Preparing app..."),
-                fontSize = 12.sp,
-                lineHeight = 18.sp,
-                color = Color.White.copy(alpha = 0.72f)
+                fontSize = 13.sp,
+                lineHeight = 20.sp,
+                color = MutedText
             )
         }
         Column(
@@ -105,15 +107,15 @@ fun SplashScreen(
         ) {
             Text(
                 "Powered by",
-                fontSize = 12.sp,
-                color = Color.White.copy(alpha = 0.6f)
+                fontSize = 13.sp,
+                color = MutedText
             )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(6.dp))
             CitraWordmark(
-                citraSize = 20.sp,
-                subSize = 6.sp,
-                citraColor = Color.White,
-                subColor = Color(0xFFB9CCFF)
+                citraSize = 26.sp,
+                subSize = 7.sp,
+                citraColor = CitraRed,
+                subColor = Navy
             )
         }
     }

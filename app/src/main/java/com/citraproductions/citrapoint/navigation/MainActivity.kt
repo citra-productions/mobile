@@ -77,7 +77,10 @@ fun CitraRoot() {
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
-    LaunchedEffect(dark) { activity?.paintWindow(dark) }
+    LaunchedEffect(dark, vm.splashDone) {
+        activity?.paintWindow(dark)
+        activity?.setLightSystemBars(if (vm.splashDone) !dark else true)
+    }
     CitraTheme(dark, state.english) {
         Crossfade(
             targetState = vm.splashDone,
